@@ -18,12 +18,20 @@ def _build_toc(styles: dict) -> list:
     toc = TableOfContents()
     toc.levelStyles = [
         ParagraphStyle(
-            "TOCLevel0", fontName="Helvetica", fontSize=11,
-            leading=20, leftIndent=0, textColor=RL_DARK,
+            "TOCLevel0",
+            fontName="Helvetica",
+            fontSize=11,
+            leading=20,
+            leftIndent=0,
+            textColor=RL_DARK,
         ),
         ParagraphStyle(
-            "TOCLevel1", fontName="Helvetica", fontSize=10,
-            leading=18, leftIndent=24, textColor=RL_MUTED,
+            "TOCLevel1",
+            fontName="Helvetica",
+            fontSize=10,
+            leading=18,
+            leftIndent=24,
+            textColor=RL_MUTED,
         ),
     ]
     elements.append(toc)

@@ -3,23 +3,36 @@
 from __future__ import annotations
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import Paragraph, Spacer, Table, TableStyle
 
 from ...constants import (
-    RL_DARK, RL_CRITICAL, RL_HIGH, RL_MEDIUM, RL_LOW,
-    RL_PASS, RL_FAIL, RL_WARN, RL_MUTED, RL_BORDER,
-    RL_BG_ALT, RL_BG_HEADER,
+    CATEGORY_ORDER,
     FRAME_W,
-    CATEGORY_ORDER, filter_and_sort_evaluations,
+    RL_BG_ALT,
+    RL_BG_HEADER,
+    RL_BORDER,
+    RL_CRITICAL,
+    RL_DARK,
+    RL_FAIL,
+    RL_HIGH,
+    RL_LOW,
+    RL_MEDIUM,
+    RL_MUTED,
+    RL_PASS,
+    RL_WARN,
+    filter_and_sort_evaluations,
+)
+from ..prose import _describe_assessment, _generate_finding_prose
+from ..styles import (
+    _add_alt_row_shading,
+    _data_table_style,
+    _make_sev_badge,
+    _make_status_badge,
+    _make_step_type_badge,
+    _status_color,
 )
 from ..template import TocEntry
-from ..styles import (
-    _status_color, _make_status_badge, _make_sev_badge,
-    _make_step_type_badge, _data_table_style, _add_alt_row_shading,
-)
-from ..prose import _generate_finding_prose, _describe_assessment
 
 
 def _build_safe_grid(context: dict, styles: dict) -> list:
@@ -34,7 +47,7 @@ def _build_safe_grid(context: dict, styles: dict) -> list:
         "tampering": "Threats",
         "malware": "Threats",
     }
-    columns = {"Compliance": [], "Security": [], "Threats": []}
+    columns: dict[str, list] = {"Compliance": [], "Security": [], "Threats": []}
     for a in context["assessments"]:
         cat_key = a["category"].lower()
         col_name = column_map.get(cat_key, "Security")
@@ -44,41 +57,62 @@ def _build_safe_grid(context: dict, styles: dict) -> list:
 
     def _build_column(title, items):
         col_elements = []
-        col_elements.append([Paragraph(
-            f'<font face="Helvetica" size="10"><b>{title}</b></font>',
-            ParagraphStyle(
-                "col_h", fontName="Helvetica-Bold", fontSize=10,
-                leading=14, textColor=RL_DARK,
-            ),
-        )])
+        col_elements.append(
+            [
+                Paragraph(
+                    f'<font face="Helvetica" size="10"><b>{title}</b></font>',
+                    ParagraphStyle(
+                        "col_h",
+                        fontName="Helvetica-Bold",
+                        fontSize=10,
+                        leading=14,
+                        textColor=RL_DARK,
+                    ),
+                )
+            ]
+        )
         col_elements.append([Spacer(1, 6)])
         for a in items:
             dot_color = _status_color(a["status"])
             description = _describe_assessment(
-                a["category"].lower(), a["status"], a["count"],
+                a["category"].lower(),
+                a["status"],
+                a["count"],
             )
             item_text = (
                 f'<font face="Helvetica" color="{dot_color.hexval()}" '
                 f'size="12">\u25cf</font> '
                 f'<font face="Helvetica" size="9">'
-                f'<b>{a["category"]}</b></font><br/>'
+                f"<b>{a['category']}</b></font><br/>"
                 f'<font face="Helvetica" color="{RL_MUTED.hexval()}" '
                 f'size="7">{description}</font>'
             )
-            col_elements.append([Paragraph(
-                item_text,
-                ParagraphStyle(
-                    "assess_item", fontName="Helvetica", fontSize=9,
-                    leading=12, spaceBefore=4, spaceAfter=4,
-                ),
-            )])
+            col_elements.append(
+                [
+                    Paragraph(
+                        item_text,
+                        ParagraphStyle(
+                            "assess_item",
+                            fontName="Helvetica",
+                            fontSize=9,
+                            leading=12,
+                            spaceBefore=4,
+                            spaceAfter=4,
+                        ),
+                    )
+                ]
+            )
         col_table = Table(col_elements, colWidths=[col_w])
-        col_table.setStyle(TableStyle([
-            ("LEFTPADDING", (0, 0), (-1, -1), 8),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-            ("TOPPADDING", (0, 0), (-1, -1), 3),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-        ]))
+        col_table.setStyle(
+            TableStyle(
+                [
+                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                    ("TOPPADDING", (0, 0), (-1, -1), 3),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                ]
+            )
+        )
         return col_table
 
     compliance_col = _build_column("Compliance", columns["Compliance"])
@@ -89,22 +123,26 @@ def _build_safe_grid(context: dict, styles: dict) -> list:
         [[compliance_col, security_col, threats_col]],
         colWidths=[col_w + 4, col_w + 4, col_w + 4],
     )
-    grid.setStyle(TableStyle([
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 0),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 2),
-        ("BOX", (0, 0), (0, -1), 0.5, RL_BORDER),
-        ("BOX", (1, 0), (1, -1), 0.5, RL_BORDER),
-        ("BOX", (2, 0), (2, -1), 0.5, RL_BORDER),
-        ("BACKGROUND", (0, 0), (-1, -1), RL_BG_ALT),
-    ]))
+    grid.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+                ("BOX", (0, 0), (0, -1), 0.5, RL_BORDER),
+                ("BOX", (1, 0), (1, -1), 0.5, RL_BORDER),
+                ("BOX", (2, 0), (2, -1), 0.5, RL_BORDER),
+                ("BACKGROUND", (0, 0), (-1, -1), RL_BG_ALT),
+            ]
+        )
+    )
     elements.append(grid)
     return elements
 
 
 def _build_vuln_visuals(context: dict, styles: dict) -> list:
     """Vulnerability visuals: severity cards + exploitation lifecycle."""
-    elements = []
+    elements: list = []
     vs = context["vuln_stats"]
     total = vs["total"]
     if total == 0:
@@ -124,11 +162,13 @@ def _build_vuln_visuals(context: dict, styles: dict) -> list:
         ("Medium", vs["medium"], RL_MEDIUM),
         ("Low", vs["low"], RL_LOW),
     ]
-    for label, count, color in sev_items:
-        sev_rows.append([
-            _make_sev_badge(label.lower()),
-            Paragraph(f"<b>{count}</b>", styles["table_cell"]),
-        ])
+    for label, count, _color in sev_items:
+        sev_rows.append(
+            [
+                _make_sev_badge(label.lower()),
+                Paragraph(f"<b>{count}</b>", styles["table_cell"]),
+            ]
+        )
 
     sev_table = Table(sev_rows, colWidths=[half_w * 0.6, half_w * 0.4])
     sev_cmds = _data_table_style()
@@ -148,10 +188,12 @@ def _build_vuln_visuals(context: dict, styles: dict) -> list:
         ("Patching Mandated", vs["mandate"]),
     ]
     for label, count in lifecycle_stages:
-        lc_rows.append([
-            Paragraph(label, styles["table_cell"]),
-            Paragraph(f"<b>{count}</b>", styles["table_cell"]),
-        ])
+        lc_rows.append(
+            [
+                Paragraph(label, styles["table_cell"]),
+                Paragraph(f"<b>{count}</b>", styles["table_cell"]),
+            ]
+        )
 
     lc_table = Table(lc_rows, colWidths=[half_w * 0.7, half_w * 0.3])
     lc_cmds = _data_table_style()
@@ -164,15 +206,19 @@ def _build_vuln_visuals(context: dict, styles: dict) -> list:
         colWidths=[half_w, half_w],
         hAlign="LEFT",
     )
-    side_by_side.setStyle(TableStyle([
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LEFTPADDING", (0, 0), (0, 0), 0),
-        ("RIGHTPADDING", (0, 0), (0, 0), 6),
-        ("LEFTPADDING", (1, 0), (1, 0), 6),
-        ("RIGHTPADDING", (1, 0), (1, 0), 0),
-        ("TOPPADDING", (0, 0), (-1, -1), 0),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-    ]))
+    side_by_side.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (0, 0), 0),
+                ("RIGHTPADDING", (0, 0), (0, 0), 6),
+                ("LEFTPADDING", (1, 0), (1, 0), 6),
+                ("RIGHTPADDING", (1, 0), (1, 0), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ]
+        )
+    )
     elements.append(side_by_side)
     elements.append(Spacer(1, 4))
     return elements
@@ -205,11 +251,11 @@ def _build_quality_cards(context: dict, styles: dict) -> list:
             "measurements of software composition and complexity). "
             f'<font face="Helvetica" color="'
             f'{RL_FAIL.hexval()}"><b>{total_fail}</b></font> '
-            f'check{"s" if total_fail != 1 else ""} failed '
-            f'({q["issues"]["fail"]} '
-            f'issue{"s" if q["issues"]["fail"] != 1 else ""}, '
-            f'{q["metrics"]["fail"]} '
-            f'metric{"s" if q["metrics"]["fail"] != 1 else ""}). '
+            f"check{'s' if total_fail != 1 else ''} failed "
+            f"({q['issues']['fail']} "
+            f"issue{'s' if q['issues']['fail'] != 1 else ''}, "
+            f"{q['metrics']['fail']} "
+            f"metric{'s' if q['metrics']['fail'] != 1 else ''}). "
             "Failed quality checks may indicate debugging artifacts "
             "left in production builds, excessive complexity, or "
             "deviations from packaging best practices that should "
@@ -222,43 +268,61 @@ def _build_quality_cards(context: dict, styles: dict) -> list:
 
     def _quality_card(title: str, data: dict) -> Table:
         rows = []
-        rows.append([Paragraph(
-            f'<font face="Helvetica" size="10"><b>{title}</b></font>',
-            ParagraphStyle(
-                "qt", fontName="Helvetica-Bold", fontSize=10,
-                leading=14, textColor=RL_DARK,
-            ),
-        )])
+        rows.append(
+            [
+                Paragraph(
+                    f'<font face="Helvetica" size="10"><b>{title}</b></font>',
+                    ParagraphStyle(
+                        "qt",
+                        fontName="Helvetica-Bold",
+                        fontSize=10,
+                        leading=14,
+                        textColor=RL_DARK,
+                    ),
+                )
+            ]
+        )
         rows.append([Spacer(1, 4)])
         rows.append([_make_status_badge(data["status"], styles)])
         rows.append([Spacer(1, 6)])
-        for sev, color in [("High", RL_HIGH), ("Medium", RL_MEDIUM),
-                           ("Low", RL_LOW)]:
+        for sev, color in [("High", RL_HIGH), ("Medium", RL_MEDIUM), ("Low", RL_LOW)]:
             count = data[sev.lower()]
-            rows.append([Paragraph(
-                f'<font face="Helvetica" color="{color.hexval()}">'
-                f'<b>{count}</b></font>'
-                f'<font face="Helvetica"> {sev}</font>',
-                styles["body"],
-            )])
+            rows.append(
+                [
+                    Paragraph(
+                        f'<font face="Helvetica" color="{color.hexval()}">'
+                        f"<b>{count}</b></font>"
+                        f'<font face="Helvetica"> {sev}</font>',
+                        styles["body"],
+                    )
+                ]
+            )
         rows.append([Spacer(1, 4)])
-        rows.append([Paragraph(
-            f'<font face="Helvetica"><b>{data["total"]}</b> Total  |  '
-            f'<font face="Helvetica" color="{RL_PASS.hexval()}">'
-            f'{data["pass"]}</font> Pass  |  '
-            f'<font face="Helvetica" color="{RL_FAIL.hexval()}">'
-            f'{data["fail"]}</font> Fail</font>',
-            styles["body"],
-        )])
+        rows.append(
+            [
+                Paragraph(
+                    f'<font face="Helvetica"><b>{data["total"]}</b> Total  |  '
+                    f'<font face="Helvetica" color="{RL_PASS.hexval()}">'
+                    f"{data['pass']}</font> Pass  |  "
+                    f'<font face="Helvetica" color="{RL_FAIL.hexval()}">'
+                    f"{data['fail']}</font> Fail</font>",
+                    styles["body"],
+                )
+            ]
+        )
         t = Table(rows, colWidths=[half_w])
-        t.setStyle(TableStyle([
-            ("LEFTPADDING", (0, 0), (-1, -1), 10),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 10),
-            ("TOPPADDING", (0, 0), (-1, -1), 3),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-            ("BACKGROUND", (0, 0), (-1, -1), RL_BG_ALT),
-            ("BOX", (0, 0), (-1, -1), 0.5, RL_BORDER),
-        ]))
+        t.setStyle(
+            TableStyle(
+                [
+                    ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                    ("TOPPADDING", (0, 0), (-1, -1), 3),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                    ("BACKGROUND", (0, 0), (-1, -1), RL_BG_ALT),
+                    ("BOX", (0, 0), (-1, -1), 0.5, RL_BORDER),
+                ]
+            )
+        )
         return t
 
     issues_card = _quality_card("Issues", q["issues"])
@@ -268,11 +332,15 @@ def _build_quality_cards(context: dict, styles: dict) -> list:
         [[issues_card, metrics_card]],
         colWidths=[half_w + 8, half_w + 8],
     )
-    side_by_side.setStyle(TableStyle([
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 0),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-    ]))
+    side_by_side.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ]
+        )
+    )
     elements.append(side_by_side)
     return elements
 
@@ -280,24 +348,31 @@ def _build_quality_cards(context: dict, styles: dict) -> list:
 def _build_findings(context: dict, styles: dict) -> list:
     """Findings: SAFE grid + per-category prose + inline visuals."""
     elements = []
-    elements.append(TocEntry(
-        "Findings", styles["toc_h1"], toc_level=0,
-    ))
+    elements.append(
+        TocEntry(
+            "Findings",
+            styles["toc_h1"],
+            toc_level=0,
+        )
+    )
     elements.append(Spacer(1, 4))
 
     # Intro paragraph
-    elements.append(Paragraph(
-        "The following findings are organized according to the "
-        "ReversingLabs SAFE framework, which evaluates software "
-        "packages across six core security dimensions: license "
-        "compliance, secret detection, vulnerability assessment, "
-        "application hardening, tampering detection, and malware "
-        "scanning. Each category is assessed independently and "
-        "assigned a pass, warning, or fail status. The grid below "
-        "provides a consolidated overview, followed by detailed "
-        "per-category analysis with supporting visuals where "
-        "applicable.", styles["body"],
-    ))
+    elements.append(
+        Paragraph(
+            "The following findings are organized according to the "
+            "ReversingLabs SAFE framework, which evaluates software "
+            "packages across six core security dimensions: license "
+            "compliance, secret detection, vulnerability assessment, "
+            "application hardening, tampering detection, and malware "
+            "scanning. Each category is assessed independently and "
+            "assigned a pass, warning, or fail status. The grid below "
+            "provides a consolidated overview, followed by detailed "
+            "per-category analysis with supporting visuals where "
+            "applicable.",
+            styles["body"],
+        )
+    )
     elements.append(Spacer(1, 12))
 
     # SAFE Assessment grid at top
@@ -319,21 +394,22 @@ def _build_findings(context: dict, styles: dict) -> list:
 
         # Hidden TOC anchor
         toc_anchor_style = ParagraphStyle(
-            "toc_anchor", fontSize=0.1, leading=0.1,
-            spaceBefore=0, spaceAfter=0, textColor=colors.white,
+            "toc_anchor",
+            fontSize=0.1,
+            leading=0.1,
+            spaceBefore=0,
+            spaceAfter=0,
+            textColor=colors.white,
         )
         elements.append(TocEntry(cat_name, toc_anchor_style, toc_level=1))
 
         # Section divider bar with category name + status badge
         cat_status = a.get("status", "pass")
         cat_accent = (
-            RL_FAIL if cat_status == "fail"
-            else RL_WARN if cat_status == "warning"
-            else RL_PASS
+            RL_FAIL if cat_status == "fail" else RL_WARN if cat_status == "warning" else RL_PASS
         )
         section_label = Paragraph(
-            f'<font face="Helvetica-Bold" size="11" '
-            f'color="{RL_DARK.hexval()}">{cat_name}</font>',
+            f'<font face="Helvetica-Bold" size="11" color="{RL_DARK.hexval()}">{cat_name}</font>',
             styles["body"],
         )
         section_badge = _make_status_badge(cat_status, styles)
@@ -342,23 +418,30 @@ def _build_findings(context: dict, styles: dict) -> list:
             colWidths=[FRAME_W - 70, 60],
             hAlign="LEFT",
         )
-        section_bar.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), RL_BG_HEADER),
-            ("LINEBEFORE", (0, 0), (0, -1), 4, cat_accent),
-            ("LINEBELOW", (0, 0), (-1, -1), 1, RL_BORDER),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ("LEFTPADDING", (0, 0), (0, 0), 10),
-            ("ALIGN", (-1, 0), (-1, 0), "RIGHT"),
-            ("RIGHTPADDING", (-1, 0), (-1, 0), 8),
-        ]))
+        section_bar.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, -1), RL_BG_HEADER),
+                    ("LINEBEFORE", (0, 0), (0, -1), 4, cat_accent),
+                    ("LINEBELOW", (0, 0), (-1, -1), 1, RL_BORDER),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("TOPPADDING", (0, 0), (-1, -1), 6),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                    ("LEFTPADDING", (0, 0), (0, 0), 10),
+                    ("ALIGN", (-1, 0), (-1, 0), "RIGHT"),
+                    ("RIGHTPADDING", (-1, 0), (-1, 0), 8),
+                ]
+            )
+        )
         elements.append(Spacer(1, 12))
         elements.append(section_bar)
         elements.append(Spacer(1, 8))
 
         base_prose = _generate_finding_prose(
-            cat_key, a["status"], a["count"], context,
+            cat_key,
+            a["status"],
+            a["count"],
+            context,
             evaluations=a.get("evaluations"),
         )
         elements.append(Paragraph(base_prose, styles["body"]))
@@ -367,11 +450,13 @@ def _build_findings(context: dict, styles: dict) -> list:
         # Per-policy details with inline table rows (when metadata available)
         triggered = filter_and_sort_evaluations(a.get("evaluations", []))
         if triggered:
-            elements.append(Paragraph(
-                '<font face="Helvetica-Bold" size="8">'
-                'The following policy evaluations were triggered:</font>',
-                styles["body"],
-            ))
+            elements.append(
+                Paragraph(
+                    '<font face="Helvetica-Bold" size="8">'
+                    "The following policy evaluations were triggered:</font>",
+                    styles["body"],
+                )
+            )
             elements.append(Spacer(1, 4))
             for i, ev in enumerate(triggered):
                 pid = ev.get("policy_id", "")
@@ -381,7 +466,7 @@ def _build_findings(context: dict, styles: dict) -> list:
                 # Policy heading with colored left accent
                 heading_para = Paragraph(
                     f'<font face="Helvetica-Bold" size="10">'
-                    f'{pid}</font>'
+                    f"{pid}</font>"
                     f'<font face="Helvetica" size="10"> \u2014 {label}</font>',
                     styles["body"],
                 )
@@ -391,17 +476,23 @@ def _build_findings(context: dict, styles: dict) -> list:
                     hAlign="LEFT",
                 )
                 ev_status = ev.get("status", "pass")
-                accent = RL_FAIL if ev_status == "fail" else (
-                    RL_MEDIUM if ev_status == "warning" else RL_PASS
+                accent = (
+                    RL_FAIL
+                    if ev_status == "fail"
+                    else (RL_MEDIUM if ev_status == "warning" else RL_PASS)
                 )
-                heading_bar.setStyle(TableStyle([
-                    ("BACKGROUND", (0, 0), (-1, -1), RL_BG_ALT),
-                    ("LINEBEFORE", (0, 0), (0, -1), 3, accent),
-                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                    ("TOPPADDING", (0, 0), (-1, -1), 5),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
-                ]))
+                heading_bar.setStyle(
+                    TableStyle(
+                        [
+                            ("BACKGROUND", (0, 0), (-1, -1), RL_BG_ALT),
+                            ("LINEBEFORE", (0, 0), (0, -1), 3, accent),
+                            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                            ("TOPPADDING", (0, 0), (-1, -1), 5),
+                            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                            ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                        ]
+                    )
+                )
                 elements.append(heading_bar)
                 elements.append(Spacer(1, 6))
 
@@ -423,13 +514,13 @@ def _build_findings(context: dict, styles: dict) -> list:
                     Paragraph(label, styles["table_cell"]),
                     Paragraph(str(ev_count), styles["table_cell"]),
                     Paragraph(p_str, styles["table_cell"]),
-                    Paragraph(ev.get("effort", "").title(),
-                              styles["table_cell"]),
+                    Paragraph(ev.get("effort", "").title(), styles["table_cell"]),
                 ]
                 col_widths = [55, 55, FRAME_W - 260, 40, 45, 55]
                 tbl = Table(
                     [header_row, data_row],
-                    colWidths=col_widths, hAlign="LEFT",
+                    colWidths=col_widths,
+                    hAlign="LEFT",
                 )
                 tbl.setStyle(TableStyle(_data_table_style()))
                 elements.append(tbl)
@@ -443,11 +534,12 @@ def _build_findings(context: dict, styles: dict) -> list:
                 # Remediation steps with type badges
                 steps = ev.get("steps", [])
                 if steps:
-                    elements.append(Paragraph(
-                        '<font face="Helvetica-Bold" size="9">'
-                        'Remediation Steps</font>',
-                        styles["body"],
-                    ))
+                    elements.append(
+                        Paragraph(
+                            '<font face="Helvetica-Bold" size="9">Remediation Steps</font>',
+                            styles["body"],
+                        )
+                    )
                     elements.append(Spacer(1, 4))
                     for step in steps:
                         step_type = step.get("type", "")
@@ -457,13 +549,15 @@ def _build_findings(context: dict, styles: dict) -> list:
                             [[badge, Paragraph(step_content, styles["body"])]],
                             colWidths=[65, FRAME_W - 75],
                             hAlign="LEFT",
-                            style=TableStyle([
-                                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                                ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                                ("TOPPADDING", (0, 0), (-1, -1), 2),
-                                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-                            ]),
+                            style=TableStyle(
+                                [
+                                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                                    ("TOPPADDING", (0, 0), (-1, -1), 2),
+                                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                                ]
+                            ),
                         )
                         elements.append(step_row)
 
@@ -474,11 +568,13 @@ def _build_findings(context: dict, styles: dict) -> list:
                         [[""]],
                         colWidths=[FRAME_W],
                         rowHeights=[1],
-                        style=TableStyle([
-                            ("LINEBELOW", (0, 0), (-1, -1), 0.5, RL_BORDER),
-                            ("TOPPADDING", (0, 0), (-1, -1), 0),
-                            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-                        ]),
+                        style=TableStyle(
+                            [
+                                ("LINEBELOW", (0, 0), (-1, -1), 0.5, RL_BORDER),
+                                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                            ]
+                        ),
                     )
                     elements.append(sep)
                     elements.append(Spacer(1, 8))
@@ -501,32 +597,29 @@ def _build_findings(context: dict, styles: dict) -> list:
                     sev_parts.append(
                         f'<font face="Helvetica" color="'
                         f'{RL_CRITICAL.hexval()}"><b>'
-                        f'{vs["critical"]}</b></font> critical'
+                        f"{vs['critical']}</b></font> critical"
                     )
                 if vs["high"] > 0:
                     sev_parts.append(
                         f'<font face="Helvetica" color="'
                         f'{RL_HIGH.hexval()}"><b>'
-                        f'{vs["high"]}</b></font> high'
+                        f"{vs['high']}</b></font> high"
                     )
                 if vs["medium"] > 0:
                     sev_parts.append(
                         f'<font face="Helvetica" color="'
                         f'{RL_MEDIUM.hexval()}"><b>'
-                        f'{vs["medium"]}</b></font> medium'
+                        f"{vs['medium']}</b></font> medium"
                     )
                 if vs["low"] > 0:
                     sev_parts.append(
                         f'<font face="Helvetica" color="'
                         f'{RL_LOW.hexval()}"><b>'
-                        f'{vs["low"]}</b></font> low'
+                        f"{vs['low']}</b></font> low"
                     )
                 if sev_parts:
                     if len(sev_parts) > 1:
-                        vuln_summary += (
-                            ", ".join(sev_parts[:-1])
-                            + f", and {sev_parts[-1]}"
-                        )
+                        vuln_summary += ", ".join(sev_parts[:-1]) + f", and {sev_parts[-1]}"
                     else:
                         vuln_summary += sev_parts[0]
                     vuln_summary += " severity."

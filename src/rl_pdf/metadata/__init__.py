@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from .loader import (
-    load_all_policies,
     build_label_index,
     enrich_evaluations,
     get_policy_description,
-    get_policy_steps,
     get_policy_quality,
+    get_policy_steps,
+    load_all_policies,
 )
 
 __all__ = [

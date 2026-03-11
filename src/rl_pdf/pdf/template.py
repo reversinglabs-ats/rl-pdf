@@ -8,8 +8,14 @@ from reportlab.lib.units import mm
 from reportlab.platypus import BaseDocTemplate, Paragraph
 
 from ..constants import (
-    RL_MUTED, RL_BORDER,
-    PAGE_W, PAGE_H, MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP, MARGIN_BOTTOM,
+    MARGIN_BOTTOM,
+    MARGIN_LEFT,
+    MARGIN_RIGHT,
+    MARGIN_TOP,
+    PAGE_H,
+    PAGE_W,
+    RL_BORDER,
+    RL_MUTED,
 )
 
 _TAG_RE = re.compile(r"<[^>]+>")
@@ -60,8 +66,7 @@ def _page_footer(canvas, doc):
 
     # Footer text
     footer_text = (
-        f"{doc.page} | \u00a92025 ReversingLabs \u2013 "
-        "All Rights Reserved TRUST DELIVERED"
+        f"{doc.page} | \u00a92025 ReversingLabs \u2013 All Rights Reserved TRUST DELIVERED"
     )
     canvas.drawCentredString(PAGE_W / 2, y, footer_text)
     canvas.restoreState()

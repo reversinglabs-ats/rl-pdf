@@ -3,21 +3,18 @@
 from __future__ import annotations
 
 from ..constants import (
-    RL_CRITICAL, RL_HIGH, RL_MEDIUM, RL_LOW,
-    RL_PASS, RL_FAIL, RL_MUTED,
     _STEP_TYPE_ORDER,
-    filter_and_sort_evaluations, partition_assessments,
+    filter_and_sort_evaluations,
+    partition_assessments,
 )
 
 
-def _generate_exec_summary(context: dict,
-                           sections: dict | None = None) -> str:
+def _generate_exec_summary(context: dict, sections: dict | None = None) -> str:
     """Generate executive summary prose based on assessment results."""
     sec = sections or {}
     pkg = context["package_name"]
     vs = context["vuln_stats"]
     assessments = context["assessments"]
-    qs = context["quality_status"]
     st = context["stats"]
     n_comps = st["components"]
     n_deps = st["dependencies"]
@@ -71,13 +68,11 @@ def _generate_exec_summary(context: dict,
         obs_parts = []
         if vs["total"] > 0:
             obs_parts.append(
-                f'{vs["total"]} known vulnerabilit'
-                f'{"ies were" if vs["total"] != 1 else "y was"} detected'
+                f"{vs['total']} known vulnerabilit"
+                f"{'ies were' if vs['total'] != 1 else 'y was'} detected"
             )
         for w in warned:
-            obs_parts.append(
-                f'{w["category"].lower()} review is recommended'
-            )
+            obs_parts.append(f"{w['category'].lower()} review is recommended")
         observations = "; ".join(obs_parts) if obs_parts else ""
         n_pass = len(passed)
         qw = context.get("quick_wins", [])
@@ -128,14 +123,14 @@ def _generate_exec_summary(context: dict,
     for f in failed:
         cat = f["category"].lower()
         cnt = f["count"]
-        detail_parts.append(f'{cnt} {cat} finding{"s" if cnt != 1 else ""}')
+        detail_parts.append(f"{cnt} {cat} finding{'s' if cnt != 1 else ''}")
     details = "; ".join(detail_parts)
     pass_note = ""
     if n_pass > 0:
         pass_cats = ", ".join(p["category"].lower() for p in passed)
         pass_note = (
             f" It should be noted that <b>{n_pass}</b> "
-            f'categor{"ies" if n_pass != 1 else "y"} '
+            f"categor{'ies' if n_pass != 1 else 'y'} "
             f"({pass_cats}) passed evaluation without findings, "
             "indicating that the package maintains sound practices "
             "in those areas."
@@ -163,7 +158,7 @@ def _generate_exec_summary(context: dict,
         "<br/><br/>"
         f"The assessment identified findings requiring attention "
         f"across <b>{n_fail}</b> "
-        f'categor{"ies" if n_fail != 1 else "y"} ({cat_list}). '
+        f"categor{'ies' if n_fail != 1 else 'y'} ({cat_list}). "
         f"Specifically: {details}. Prompt remediation is recommended "
         "to reduce risk exposure and bring the package into "
         f"compliance with organizational security policies."
@@ -171,9 +166,9 @@ def _generate_exec_summary(context: dict,
     )
 
 
-def _generate_finding_prose(category: str, status: str, count: int,
-                            context: dict,
-                            evaluations: list[dict] | None = None) -> str:
+def _generate_finding_prose(
+    category: str, status: str, count: int, context: dict, evaluations: list[dict] | None = None
+) -> str:
     """Generate per-category prose for the Findings section."""
     cat = category.lower()
     st = context["stats"]
@@ -187,10 +182,7 @@ def _generate_finding_prose(category: str, status: str, count: int,
             fam_summary = ""
             if families:
                 names = [f["family"] for f in families[:3]]
-                fam_summary = (
-                    f" License families identified include "
-                    f"{', '.join(names)}."
-                )
+                fam_summary = f" License families identified include {', '.join(names)}."
             return (
                 "All declared licenses were reviewed for compliance "
                 "with organizational and regulatory requirements. "
@@ -199,7 +191,7 @@ def _generate_finding_prose(category: str, status: str, count: int,
                 "license family grouping, and compatibility across "
                 "all components. "
                 f"A total of <b>{n_lics}</b> distinct "
-                f'license{"s were" if n_lics != 1 else " was"} '
+                f"license{'s were' if n_lics != 1 else ' was'} "
                 f"identified across the package.{fam_summary} "
                 "No license compliance issues were detected, and all "
                 "component licenses are considered compatible with "
@@ -218,7 +210,7 @@ def _generate_finding_prose(category: str, status: str, count: int,
         return (
             f"The license compliance analysis identified "
             f"<b>{count}</b> "
-            f'finding{"s" if count != 1 else ""} requiring review. '
+            f"finding{'s' if count != 1 else ''} requiring review. "
             f"A total of <b>{n_lics}</b> distinct licenses were "
             "evaluated for SPDX compliance, copyleft obligations, "
             "and compatibility with organizational distribution "
@@ -256,7 +248,7 @@ def _generate_finding_prose(category: str, status: str, count: int,
             )
         return (
             f"The secret detection analysis identified <b>{count}</b> "
-            f'finding{"s" if count != 1 else ""} indicating potential '
+            f"finding{'s' if count != 1 else ''} indicating potential "
             "exposure of sensitive information within the package. "
             f"<b>{n_extracted}</b> extracted artifacts were scanned "
             "using entropy-based detection, pattern matching for "
@@ -298,42 +290,39 @@ def _generate_finding_prose(category: str, status: str, count: int,
         # fail
         parts = []
         if vs["critical"]:
-            parts.append(f'{vs["critical"]} critical')
+            parts.append(f"{vs['critical']} critical")
         if vs["high"]:
-            parts.append(f'{vs["high"]} high')
+            parts.append(f"{vs['high']} high")
         if vs["medium"]:
-            parts.append(f'{vs["medium"]} medium')
+            parts.append(f"{vs['medium']} medium")
         if vs["low"]:
-            parts.append(f'{vs["low"]} low')
-        sev_text = (
-            " Severity breakdown: " + ", ".join(parts) + "."
-            if parts else ""
-        )
+            parts.append(f"{vs['low']} low")
+        sev_text = " Severity breakdown: " + ", ".join(parts) + "." if parts else ""
         exploit_text = ""
         if vs["exploit"] > 0:
             exploit_text = (
-                f' Of these, <b>{vs["exploit"]}</b> '
-                f'{"have" if vs["exploit"] != 1 else "has"} known '
+                f" Of these, <b>{vs['exploit']}</b> "
+                f"{'have' if vs['exploit'] != 1 else 'has'} known "
                 "exploits in the wild"
             )
             if vs["malware"] > 0:
                 exploit_text += (
-                    f' and <b>{vs["malware"]}</b> '
-                    f'{"are" if vs["malware"] != 1 else "is"} '
+                    f" and <b>{vs['malware']}</b> "
+                    f"{'are' if vs['malware'] != 1 else 'is'} "
                     "associated with active malware campaigns"
                 )
             exploit_text += "."
         fix_text = ""
         if vs["fixable"] > 0:
             fix_text = (
-                f' <b>{vs["fixable"]}</b> of the identified '
+                f" <b>{vs['fixable']}</b> of the identified "
                 "vulnerabilities have known fixes or patches "
                 "available."
             )
         return (
             f"The vulnerability assessment identified <b>{count}</b> "
             f"known vulnerabilit"
-            f'{"ies" if count != 1 else "y"} across '
+            f"{'ies' if count != 1 else 'y'} across "
             f"<b>{n_comps}</b> analyzed components.{sev_text}"
             f"{exploit_text}{fix_text} "
             "Components were correlated against CVE databases "
@@ -369,7 +358,7 @@ def _generate_finding_prose(category: str, status: str, count: int,
         return (
             f"The application hardening analysis identified "
             f"<b>{count}</b> "
-            f'finding{"s" if count != 1 else ""} where recommended '
+            f"finding{'s' if count != 1 else ''} where recommended "
             "security protections are absent or incomplete. "
             "The analysis checks for Address Space Layout "
             "Randomization (ASLR), Data Execution Prevention "
@@ -407,7 +396,7 @@ def _generate_finding_prose(category: str, status: str, count: int,
         return (
             f"The tampering detection analysis identified "
             f"<b>{count}</b> "
-            f'indicator{"s" if count != 1 else ""} suggesting '
+            f"indicator{'s' if count != 1 else ''} suggesting "
             "potential unauthorized modification within the package. "
             "The analysis performs digital signature validation, "
             "cryptographic hash verification, and structural "
@@ -438,13 +427,13 @@ def _generate_finding_prose(category: str, status: str, count: int,
                 f"Malware scanning analyzed all components using "
                 f"signature-based detection, behavioral analysis, and "
                 f"threat intelligence correlation. The analysis identified "
-                f'<b>{count}</b> indicator{"s" if count != 1 else ""} '
+                f"<b>{count}</b> indicator{'s' if count != 1 else ''} "
                 f"that warrant further investigation to rule out "
                 f"malicious content."
             )
         return (
             f"The malware analysis identified <b>{count}</b> "
-            f'indicator{"s" if count != 1 else ""} of potential '
+            f"indicator{'s' if count != 1 else ''} of potential "
             "malicious content within the package. The analysis "
             "employs signature-based detection against known "
             "malware families, behavioral pattern analysis, "
@@ -465,12 +454,11 @@ def _generate_finding_prose(category: str, status: str, count: int,
         )
     return (
         f"The analysis identified <b>{count}</b> {desc} "
-        f'finding{"s" if count != 1 else ""} requiring review.'
+        f"finding{'s' if count != 1 else ''} requiring review."
     )
 
 
-def _append_evaluation_details(base_prose: str,
-                               evaluations: list[dict] | None) -> str:
+def _append_evaluation_details(base_prose: str, evaluations: list[dict] | None) -> str:
     """Append per-evaluation metadata details to base prose when available."""
     if not evaluations:
         return base_prose
@@ -488,16 +476,10 @@ def _append_evaluation_details(base_prose: str,
         pid = ev.get("policy_id", "")
         label = ev.get("label", "")
 
-        parts.append(
-            f'<br/><font face="Helvetica-Bold" size="8">'
-            f'{pid}</font> — {label}'
-        )
+        parts.append(f'<br/><font face="Helvetica-Bold" size="8">{pid}</font> — {label}')
         desc = ev.get("description", "")
         if desc:
-            parts.append(
-                f'<br/><font face="Helvetica" size="7" color="#867d79">'
-                f'{desc}</font>'
-            )
+            parts.append(f'<br/><font face="Helvetica" size="7" color="#867d79">{desc}</font>')
     return "".join(parts)
 
 
@@ -540,10 +522,11 @@ def _generate_recommendations(context: dict) -> list[str]:
             "available patches and update affected components to "
             "their latest secure versions. "
             + (
-                f'Of the {vs["total"]} vulnerabilities found, '
-                f'{vs["fixable"]} have known fixes available — '
+                f"Of the {vs['total']} vulnerabilities found, "
+                f"{vs['fixable']} have known fixes available — "
                 "these should be addressed immediately. "
-                if vs["fixable"] > 0 else ""
+                if vs["fixable"] > 0
+                else ""
             )
             + "Establish a triage process to track remediation "
             "progress and ensure no high-risk items are left "
@@ -666,10 +649,9 @@ def _collect_policy_steps(evaluations: list[dict]) -> list[str]:
     return [s[1] for s in steps_with_order]
 
 
-def _generate_conclusions(context: dict,
-                          sections: dict | None = None) -> str:
+def _generate_conclusions(context: dict, sections: dict | None = None) -> str:
     """Generate conclusions prose based on overall results."""
-    sec = sections or {}
+    _sec = sections or {}  # reserved for future section-aware prose
     pkg = context["package_name"]
     assessments = context["assessments"]
     st = context["stats"]
@@ -730,14 +712,14 @@ def _generate_conclusions(context: dict,
             pass_cats = ", ".join(p["category"].lower() for p in passed)
             pass_note = (
                 f" <b>{n_pass}</b> "
-                f'categor{"ies" if n_pass != 1 else "y"} '
+                f"categor{'ies' if n_pass != 1 else 'y'} "
                 f"({pass_cats}) passed evaluation without findings."
             )
         return (
             f"Based on the comprehensive analysis performed, "
             f"<b>{pkg}</b> demonstrates a generally strong security "
             f"posture with minor observations. <b>{n_warn}</b> "
-            f'categor{"ies" if n_warn != 1 else "y"} '
+            f"categor{'ies' if n_warn != 1 else 'y'} "
             f"({warn_cats}) produced warning-level findings that "
             "warrant review but do not represent immediate "
             f"deployment risks.{pass_note}{level_note}"
@@ -757,7 +739,7 @@ def _generate_conclusions(context: dict,
         pass_cats = ", ".join(p["category"].lower() for p in passed)
         pass_note = (
             f" Importantly, <b>{n_pass}</b> "
-            f'categor{"ies" if n_pass != 1 else "y"} '
+            f"categor{'ies' if n_pass != 1 else 'y'} "
             f"({pass_cats}) passed evaluation, demonstrating "
             "that the package maintains sound practices in those "
             "areas."
@@ -767,14 +749,14 @@ def _generate_conclusions(context: dict,
         warn_cats = ", ".join(w["category"].lower() for w in warned)
         warn_note = (
             f" Additionally, <b>{n_warn}</b> "
-            f'categor{"ies" if n_warn != 1 else "y"} '
+            f"categor{'ies' if n_warn != 1 else 'y'} "
             f"({warn_cats}) produced warning-level findings "
             "that should also be reviewed."
         )
     return (
         f"Based on the comprehensive analysis performed, "
         f"<b>{pkg}</b> requires remediation in <b>{n_fail}</b> "
-        f'categor{"ies" if n_fail != 1 else "y"}: {cat_list}. '
+        f"categor{'ies' if n_fail != 1 else 'y'}: {cat_list}. "
         "The identified findings should be addressed before "
         "the package is approved for production deployment. "
         "The severity and nature of the findings should guide "
@@ -798,42 +780,34 @@ def _describe_assessment(category: str, status: str, count: int) -> str:
     descriptions = {
         "licenses": {
             "pass": "No license compliance issues",
-            "fail": f"{count} license compliance "
-                    f'issue{"s" if count != 1 else ""}',
+            "fail": f"{count} license compliance issue{'s' if count != 1 else ''}",
             "warning": "License compliance review recommended",
         },
         "secrets": {
             "pass": "No sensitive information detected",
-            "fail": f"{count} secret{'s' if count != 1 else ''} "
-                    "found in package",
+            "fail": f"{count} secret{'s' if count != 1 else ''} found in package",
             "warning": "Potential sensitive information detected",
         },
         "vulnerabilities": {
             "pass": "No known vulnerabilities detected",
-            "fail": f"{count} known "
-                    f'vulnerabilit{"ies" if count != 1 else "y"}',
+            "fail": f"{count} known vulnerabilit{'ies' if count != 1 else 'y'}",
             "warning": "Vulnerability review recommended",
         },
         "hardening": {
             "pass": "No application hardening issues",
-            "fail": f"{count} hardening "
-                    f'issue{"s" if count != 1 else ""}',
+            "fail": f"{count} hardening issue{'s' if count != 1 else ''}",
             "warning": "Hardening review recommended",
         },
         "tampering": {
             "pass": "No evidence of software tampering",
-            "fail": f"{count} tampering "
-                    f'indicator{"s" if count != 1 else ""}',
+            "fail": f"{count} tampering indicator{'s' if count != 1 else ''}",
             "warning": "Tampering review recommended",
         },
         "malware": {
             "pass": "No evidence of malware inclusion",
-            "fail": f"{count} malware "
-                    f'indicator{"s" if count != 1 else ""}',
+            "fail": f"{count} malware indicator{'s' if count != 1 else ''}",
             "warning": "Malware review recommended",
         },
     }
     cat = category.lower()
-    return descriptions.get(cat, {}).get(
-        status, f"{count} finding{'s' if count != 1 else ''}"
-    )
+    return descriptions.get(cat, {}).get(status, f"{count} finding{'s' if count != 1 else ''}")

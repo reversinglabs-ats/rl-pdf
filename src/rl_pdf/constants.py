@@ -46,17 +46,21 @@ FRAME_W = PAGE_W - MARGIN_LEFT - MARGIN_RIGHT
 # Step type constants
 # ---------------------------------------------------------------------------
 _STEP_TYPE_ORDER = {
-    "stop": 0, "fix": 1, "update": 2,
-    "investigate": 3, "practice": 4, "consult": 5,
+    "stop": 0,
+    "fix": 1,
+    "update": 2,
+    "investigate": 3,
+    "practice": 4,
+    "consult": 5,
 }
 
 _STEP_TYPE_COLORS = {
-    "stop":        (RL_FAIL, WHITE),
-    "fix":         (RL_MEDIUM, RL_DARK),
-    "update":      (RL_LOW, WHITE),
+    "stop": (RL_FAIL, WHITE),
+    "fix": (RL_MEDIUM, RL_DARK),
+    "update": (RL_LOW, WHITE),
     "investigate": (RL_BG_HEADER, RL_DARK),
-    "practice":    (RL_PASS, WHITE),
-    "consult":     (RL_MUTED, WHITE),
+    "practice": (RL_PASS, WHITE),
+    "consult": (RL_MUTED, WHITE),
 }
 
 # ---------------------------------------------------------------------------
@@ -66,7 +70,7 @@ SEVERITY_THRESHOLDS = [
     (9.0, "critical"),
     (7.0, "high"),
     (4.0, "medium"),
-    (0.0, "low"),      # score > 0
+    (0.0, "low"),  # score > 0
 ]
 
 
@@ -85,8 +89,12 @@ def cvss_to_severity(score: float) -> str:
 # Assessment categories (canonical order)
 # ---------------------------------------------------------------------------
 CATEGORY_ORDER = [
-    "Licenses", "Secrets", "Vulnerabilities",
-    "Hardening", "Tampering", "Malware",
+    "Licenses",
+    "Secrets",
+    "Vulnerabilities",
+    "Hardening",
+    "Tampering",
+    "Malware",
 ]
 
 # ---------------------------------------------------------------------------
@@ -106,14 +114,13 @@ STATUS_RANK = {"fail": 0, "warning": 1, "pass": 2}
 
 def filter_and_sort_evaluations(evaluations: list[dict]) -> list[dict]:
     """Filter to triggered evaluations with policy IDs and sort by priority."""
-    triggered = [
-        ev for ev in evaluations
-        if ev.get("status") != "pass" and ev.get("policy_id")
-    ]
-    triggered.sort(key=lambda ev: (
-        ev.get("priority") if ev.get("priority") is not None else 99,
-        STATUS_RANK.get(ev.get("status", "pass"), 2),
-    ))
+    triggered = [ev for ev in evaluations if ev.get("status") != "pass" and ev.get("policy_id")]
+    triggered.sort(
+        key=lambda ev: (
+            ev.get("priority") if ev.get("priority") is not None else 99,
+            STATUS_RANK.get(ev.get("status", "pass"), 2),
+        )
+    )
     return triggered
 
 

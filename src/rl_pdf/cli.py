@@ -11,8 +11,7 @@ def main():
     """CLI entry point."""
     parser = argparse.ArgumentParser(
         description=(
-            "rl-pdf: Generate a branded PDF report from "
-            "ReversingLabs Spectra Assure CLI outputs."
+            "rl-pdf: Generate a branded PDF report from ReversingLabs Spectra Assure CLI outputs."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""\
@@ -53,13 +52,14 @@ Examples:
     for label, path in [("rl-json", args.rl_json), ("cve-csv", args.cve_csv)]:
         if not os.path.isfile(path):
             print(
-                f"Error: {label} file not found: {path}", file=sys.stderr,
+                f"Error: {label} file not found: {path}",
+                file=sys.stderr,
             )
             sys.exit(1)
 
-    from .data import load_rl_json, load_cve_csv
-    from .metadata import load_all_policies, build_label_index
     from .context import build_report_context
+    from .data import load_cve_csv, load_rl_json
+    from .metadata import build_label_index, load_all_policies
     from .pdf import render_pdf
     from .pdf.renderer import DEFAULT_SECTIONS
 

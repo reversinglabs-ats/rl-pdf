@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from ..constants import MAX_VULNS, MAX_COMPONENTS, MAX_DEPENDENCIES, MAX_COMPONENT_TYPES
+from ..constants import MAX_COMPONENT_TYPES, MAX_COMPONENTS, MAX_DEPENDENCIES, MAX_VULNS
 from ..metadata.loader import enrich_evaluations
 
 
@@ -18,12 +18,12 @@ def _quality_sort_key(component: dict) -> tuple:
     return (q.get("priority", 99), _severity_order(q.get("severity", "")))
 
 
-def _format_size(size_bytes: int) -> str:
+def _format_size(size_bytes: int | float) -> str:
     """Format byte size as human-readable string."""
     for unit in ("B", "KB", "MB", "GB", "TB"):
         if abs(size_bytes) < 1024:
             return f"{size_bytes:.1f} {unit}"
-        size_bytes /= 1024
+        size_bytes = size_bytes / 1024
     return f"{size_bytes:.1f} PB"
 
 
@@ -32,9 +32,7 @@ def _extract_file_info(info: dict, rl_data: dict) -> dict:
     file_info = info.get("file", {})
     identity = file_info.get("identity", {})
     hashes = {h[0]: h[1] for h in file_info.get("hashes", [])}
-    package_name = (
-        identity.get("product", "") or file_info.get("name", "Unknown Package")
-    )
+    package_name = identity.get("product", "") or file_info.get("name", "Unknown Package")
     return {
         "package_name": package_name,
         "file_name": file_info.get("name", ""),
@@ -64,8 +62,7 @@ def _extract_assessments(
     """Extract SAFE assessments and optionally enrich evaluations with metadata."""
     assessments_raw = metadata.get("assessments", {})
     assessments = []
-    for category in ("hardening", "vulnerabilities", "malware",
-                     "tampering", "secrets", "licenses"):
+    for category in ("hardening", "vulnerabilities", "malware", "tampering", "secrets", "licenses"):
         a = assessments_raw.get(category)
         if a is None:
             continue
@@ -87,20 +84,24 @@ def _extract_assessments(
                 for loc in assessment_meta.get("localization", []):
                     label = loc.get("label", "")
                     break
-                evaluations.append({
-                    "label": label or a.get("label", ""),
-                    "status": a.get("status", "pass"),
-                    "count": a.get("count", 0),
-                })
+                evaluations.append(
+                    {
+                        "label": label or a.get("label", ""),
+                        "status": a.get("status", "pass"),
+                        "count": a.get("count", 0),
+                    }
+                )
         if policies and label_index:
             evaluations = enrich_evaluations(evaluations, label_index, policies)
-        assessments.append({
-            "category": category.replace("_", " ").title(),
-            "status": a.get("status", "pass"),
-            "label": a.get("label", ""),
-            "count": a.get("count", 0),
-            "evaluations": evaluations,
-        })
+        assessments.append(
+            {
+                "category": category.replace("_", " ").title(),
+                "status": a.get("status", "pass"),
+                "label": a.get("label", ""),
+                "count": a.get("count", 0),
+                "evaluations": evaluations,
+            }
+        )
     return assessments
 
 
@@ -131,24 +132,26 @@ def _extract_components(metadata: dict) -> tuple[list[dict], list[dict]]:
     components_raw = metadata.get("components", {})
     components_list = []
     type_counter: Counter = Counter()
-    for comp_id, comp in components_raw.items():
+    for _comp_id, comp in components_raw.items():
         comp_identity = comp.get("identity", {})
         comp_type = comp.get("type", "Unknown")
         if comp.get("subtype"):
             comp_type = f"{comp_type} ({comp.get('subtype')})"
         type_counter[comp_type] += 1
-        components_list.append({
-            "name": comp.get("name", ""),
-            "type": comp_type,
-            "version": comp_identity.get("version", comp.get("version", "")),
-            "purl": comp_identity.get("purl", ""),
-            "cpe": comp_identity.get("cpe", ""),
-            "publisher": comp_identity.get("publisher", ""),
-            "license": comp_identity.get("license", ""),
-            "quality_status": comp.get("quality", {}).get("status", "pass"),
-            "quality": comp.get("quality", {}),
-            "sbom": comp.get("sbom", False),
-        })
+        components_list.append(
+            {
+                "name": comp.get("name", ""),
+                "type": comp_type,
+                "version": comp_identity.get("version", comp.get("version", "")),
+                "purl": comp_identity.get("purl", ""),
+                "cpe": comp_identity.get("cpe", ""),
+                "publisher": comp_identity.get("publisher", ""),
+                "license": comp_identity.get("license", ""),
+                "quality_status": comp.get("quality", {}).get("status", "pass"),
+                "quality": comp.get("quality", {}),
+                "sbom": comp.get("sbom", False),
+            }
+        )
     components_list.sort(key=_quality_sort_key)
     top_components = components_list[:MAX_COMPONENTS]
 
@@ -164,15 +167,17 @@ def _extract_dependencies(metadata: dict) -> list[dict]:
     """Extract dependencies sorted alphabetically, return top 25."""
     deps_raw = metadata.get("dependencies") or {}
     deps_list = []
-    for dep_id, dep in deps_raw.items():
-        deps_list.append({
-            "product": dep.get("product", ""),
-            "version": dep.get("version", ""),
-            "purl": dep.get("purl", ""),
-            "license": dep.get("license", ""),
-            "publisher": dep.get("publisher", ""),
-            "community": dep.get("community", ""),
-        })
+    for _dep_id, dep in deps_raw.items():
+        deps_list.append(
+            {
+                "product": dep.get("product", ""),
+                "version": dep.get("version", ""),
+                "purl": dep.get("purl", ""),
+                "license": dep.get("license", ""),
+                "publisher": dep.get("publisher", ""),
+                "community": dep.get("community", ""),
+            }
+        )
     deps_list.sort(key=lambda d: d["product"].lower())
     return deps_list[:MAX_DEPENDENCIES]
 
@@ -189,7 +194,7 @@ def _extract_licenses(metadata: dict) -> tuple[list[dict], list[dict], dict | No
         family = lic_data.get("family", "Unknown")
         licenses.append({"name": lic_name, "family": family})
         family_counter[family] += 1
-    licenses.sort(key=lambda l: (l["family"], l["name"]))
+    licenses.sort(key=lambda lic: (lic["family"], lic["name"]))
 
     total_lics = len(licenses)
     license_families = [
@@ -206,7 +211,11 @@ def _extract_licenses(metadata: dict) -> tuple[list[dict], list[dict], dict | No
             "label": lic_assess.get("label", ""),
             "count": lic_assess.get("count", 0),
             "evaluations": [
-                {"label": ev.get("label", ""), "status": ev.get("status", "pass"), "count": ev.get("count", 0)}
+                {
+                    "label": ev.get("label", ""),
+                    "status": ev.get("status", "pass"),
+                    "count": ev.get("count", 0),
+                }
                 for ev in lic_assess.get("evaluations", [])
             ],
         }

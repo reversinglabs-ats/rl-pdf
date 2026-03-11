@@ -83,23 +83,25 @@ def merge_vulnerabilities(json_vulns: dict, csv_cves: dict[str, dict]) -> list[d
         score = csv_entry["cvss_score"]
         severity = cvss_to_severity(score)
 
-        merged.append({
-            "id": cve_id,
-            "cvss_score": score,
-            "cvss_ver": csv_entry.get("cvss_ver", ""),
-            "severity": severity,
-            "marketing_name": csv_entry.get("marketing_name", ""),
-            "summary": summary,
-            "exploit": csv_entry.get("exploit", False),
-            "exploit_malware": csv_entry.get("exploit_malware", False),
-            "fixable": csv_entry.get("fixable", False),
-            "triaged": csv_entry.get("triaged", False),
-            "patch_mandate": csv_entry.get("patch_mandate", False),
-            "product_name": csv_entry.get("product_name", ""),
-            "product_ver": csv_entry.get("product_ver", ""),
-            "resolved_ver": csv_entry.get("resolved_ver", ""),
-            "products": sorted(csv_entry.get("products", set())),
-        })
+        merged.append(
+            {
+                "id": cve_id,
+                "cvss_score": score,
+                "cvss_ver": csv_entry.get("cvss_ver", ""),
+                "severity": severity,
+                "marketing_name": csv_entry.get("marketing_name", ""),
+                "summary": summary,
+                "exploit": csv_entry.get("exploit", False),
+                "exploit_malware": csv_entry.get("exploit_malware", False),
+                "fixable": csv_entry.get("fixable", False),
+                "triaged": csv_entry.get("triaged", False),
+                "patch_mandate": csv_entry.get("patch_mandate", False),
+                "product_name": csv_entry.get("product_name", ""),
+                "product_ver": csv_entry.get("product_ver", ""),
+                "resolved_ver": csv_entry.get("resolved_ver", ""),
+                "products": sorted(csv_entry.get("products", set())),
+            }
+        )
 
     # Sort by CVSS score descending
     merged.sort(key=lambda v: v["cvss_score"], reverse=True)

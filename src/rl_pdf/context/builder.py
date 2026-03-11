@@ -5,14 +5,14 @@ from __future__ import annotations
 from ..data.merging import aggregate_cve_rows, merge_vulnerabilities
 from ..data.quick_wins import build_quick_wins
 from .extractors import (
-    _extract_file_info,
     _extract_assessments,
-    _extract_vuln_stats,
-    _extract_top_vulns,
     _extract_components,
     _extract_dependencies,
+    _extract_file_info,
     _extract_licenses,
     _extract_quality,
+    _extract_top_vulns,
+    _extract_vuln_stats,
 )
 
 

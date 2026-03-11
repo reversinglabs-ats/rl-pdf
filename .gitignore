@@ -36,10 +36,3 @@ Thumbs.db
 
 # Logs
 *.log
-
-# Generated PDF reports
-reports/*.pdf
-
-# Claude
-CLAUDE.md
-.claude/

@@ -9,20 +9,29 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import Paragraph, Spacer, Table, TableStyle
 
 from ...constants import (
-    RL_DARK, RL_CRITICAL, RL_HIGH, RL_MEDIUM, RL_LOW,
-    RL_PASS, RL_FAIL, RL_WARN, RL_MUTED,
     FRAME_W,
-    cvss_to_severity, filter_and_sort_evaluations,
-)
-from ..template import TocEntry
-from ..styles import (
-    _make_status_badge, _severity_color,
-    _data_table_style, _add_alt_row_shading,
+    RL_CRITICAL,
+    RL_FAIL,
+    RL_HIGH,
+    RL_MEDIUM,
+    RL_MUTED,
+    RL_PASS,
+    RL_WARN,
+    cvss_to_severity,
+    filter_and_sort_evaluations,
 )
 from ..prose import (
-    _generate_exec_summary, _generate_recommendations,
     _generate_conclusions,
+    _generate_exec_summary,
+    _generate_recommendations,
 )
+from ..styles import (
+    _add_alt_row_shading,
+    _data_table_style,
+    _make_status_badge,
+    _severity_color,
+)
+from ..template import TocEntry
 
 
 def _build_dashboard_cards(context: dict, styles: dict) -> list:
@@ -50,8 +59,7 @@ def _build_dashboard_cards(context: dict, styles: dict) -> list:
 
     issues_total = q["issues"]["total"] + q["metrics"]["total"]
     evals_count = (
-        q["issues"]["pass"] + q["issues"]["fail"]
-        + q["metrics"]["pass"] + q["metrics"]["fail"]
+        q["issues"]["pass"] + q["issues"]["fail"] + q["metrics"]["pass"] + q["metrics"]["fail"]
     )
     card2_subtitle = f"{evals_count} evaluated policies"
 
@@ -61,30 +69,25 @@ def _build_dashboard_cards(context: dict, styles: dict) -> list:
     else:
         parts = []
         if vs["critical"] > 0:
-            parts.append(f'{vs["critical"]} critical')
+            parts.append(f"{vs['critical']} critical")
         if vs["high"] > 0:
-            parts.append(f'{vs["high"]} high')
+            parts.append(f"{vs['high']} high")
         if not parts and vs["medium"] > 0:
-            parts.append(f'{vs["medium"]} medium')
-        card3_subtitle = (
-            ", ".join(parts) if parts else f'{vs["total"]} total'
-        )
+            parts.append(f"{vs['medium']} medium")
+        card3_subtitle = ", ".join(parts) if parts else f"{vs['total']} total"
         card3_sub_color = (
-            RL_CRITICAL if vs["critical"] > 0
-            else RL_HIGH if vs["high"] > 0 else RL_MEDIUM
+            RL_CRITICAL if vs["critical"] > 0 else RL_HIGH if vs["high"] > 0 else RL_MEDIUM
         )
 
     # Use assessment malware data (scanner findings) instead of vuln-associated malware
     malware_assessment = next(
-        (a for a in context.get("assessments", [])
-         if a["category"].lower() == "malware"),
+        (a for a in context.get("assessments", []) if a["category"].lower() == "malware"),
         None,
     )
     if malware_assessment:
         mal_status = malware_assessment.get("status", "pass")
         mal_count = sum(
-            1 for ev in malware_assessment.get("evaluations", [])
-            if ev.get("status") != "pass"
+            1 for ev in malware_assessment.get("evaluations", []) if ev.get("status") != "pass"
         )
     else:
         mal_status = "pass"
@@ -106,7 +109,8 @@ def _build_dashboard_cards(context: dict, styles: dict) -> list:
     # Build as a standard data table matching report style
     col_w = FRAME_W / 4
     centered_header = ParagraphStyle(
-        "card_header", parent=styles["table_header"],
+        "card_header",
+        parent=styles["table_header"],
         alignment=TA_CENTER,
     )
     header_row = [
@@ -117,13 +121,16 @@ def _build_dashboard_cards(context: dict, styles: dict) -> list:
     ]
 
     value_style = ParagraphStyle(
-        "card_val", fontName="Helvetica-Bold", fontSize=18,
-        leading=22, alignment=TA_CENTER,
+        "card_val",
+        fontName="Helvetica-Bold",
+        fontSize=18,
+        leading=22,
+        alignment=TA_CENTER,
     )
     value_row = [
         Paragraph(
-            f'<font color="{card1_icon_color.hexval()}">'
-            f'{card1_icon}</font>', value_style,
+            f'<font color="{card1_icon_color.hexval()}">{card1_icon}</font>',
+            value_style,
         ),
         Paragraph(str(issues_total), value_style),
         Paragraph(str(vs["total"]), value_style),
@@ -131,31 +138,35 @@ def _build_dashboard_cards(context: dict, styles: dict) -> list:
     ]
 
     sub_style = ParagraphStyle(
-        "card_sub", fontName="Helvetica", fontSize=7,
-        leading=9, alignment=TA_CENTER,
+        "card_sub",
+        fontName="Helvetica",
+        fontSize=7,
+        leading=9,
+        alignment=TA_CENTER,
     )
     subtitle_row = [
         Paragraph(
-            f'<font color="{card1_sub_color.hexval()}">'
-            f'{card1_subtitle}</font>', sub_style,
+            f'<font color="{card1_sub_color.hexval()}">{card1_subtitle}</font>',
+            sub_style,
         ),
         Paragraph(
-            f'<font color="{RL_MUTED.hexval()}">'
-            f'{card2_subtitle}</font>', sub_style,
+            f'<font color="{RL_MUTED.hexval()}">{card2_subtitle}</font>',
+            sub_style,
         ),
         Paragraph(
-            f'<font color="{card3_sub_color.hexval()}">'
-            f'{card3_subtitle}</font>', sub_style,
+            f'<font color="{card3_sub_color.hexval()}">{card3_subtitle}</font>',
+            sub_style,
         ),
         Paragraph(
-            f'<font color="{card4_sub_color.hexval()}">'
-            f'{card4_subtitle}</font>', sub_style,
+            f'<font color="{card4_sub_color.hexval()}">{card4_subtitle}</font>',
+            sub_style,
         ),
     ]
 
     cards_tbl = Table(
         [header_row, value_row, subtitle_row],
-        colWidths=[col_w] * 4, hAlign="LEFT",
+        colWidths=[col_w] * 4,
+        hAlign="LEFT",
     )
     style_cmds = _data_table_style() + [
         ("ALIGN", (0, 0), (-1, -1), "CENTER"),
@@ -186,13 +197,15 @@ def _build_evaluation_table(evaluations: list[dict], styles: dict) -> list:
     for ev in triggered:
         p_val = ev.get("priority")
         p_str = f"P{p_val}" if p_val is not None else "\u2014"
-        rows.append([
-            Paragraph(ev.get("policy_id", ""), styles["mono_small"]),
-            _make_status_badge(ev.get("status", "pass"), styles),
-            Paragraph(ev.get("label", ""), styles["table_cell_small"]),
-            Paragraph(p_str, styles["table_cell_small"]),
-            Paragraph(ev.get("effort", "").title(), styles["table_cell_small"]),
-        ])
+        rows.append(
+            [
+                Paragraph(ev.get("policy_id", ""), styles["mono_small"]),
+                _make_status_badge(ev.get("status", "pass"), styles),
+                Paragraph(ev.get("label", ""), styles["table_cell_small"]),
+                Paragraph(p_str, styles["table_cell_small"]),
+                Paragraph(ev.get("effort", "").title(), styles["table_cell_small"]),
+            ]
+        )
 
     col_widths = [55, 55, FRAME_W - 220, 45, 55]
     tbl = Table(rows, colWidths=col_widths)
@@ -202,18 +215,24 @@ def _build_evaluation_table(evaluations: list[dict], styles: dict) -> list:
     return [tbl]
 
 
-def _build_executive_summary(context: dict, styles: dict,
-                             sections: dict | None = None) -> list:
+def _build_executive_summary(context: dict, styles: dict, sections: dict | None = None) -> list:
     """Executive Summary: prose + stat cards at bottom."""
     elements = []
-    elements.append(TocEntry(
-        "Executive Summary", styles["toc_h1"], toc_level=0,
-    ))
+    elements.append(
+        TocEntry(
+            "Executive Summary",
+            styles["toc_h1"],
+            toc_level=0,
+        )
+    )
     elements.append(Spacer(1, 8))
 
     exec_style = ParagraphStyle(
-        "exec_body", parent=styles["body"],
-        fontSize=10, leading=14, wordWrap="CJK",
+        "exec_body",
+        parent=styles["body"],
+        fontSize=10,
+        leading=14,
+        wordWrap="CJK",
     )
     prose = _generate_exec_summary(context, sections)
     elements.append(Paragraph(prose, exec_style))
@@ -227,24 +246,30 @@ def _build_executive_summary(context: dict, styles: dict,
 def _build_applications_reviewed(context: dict, styles: dict) -> list:
     """Applications Reviewed: intro prose + simple table."""
     elements = []
-    elements.append(TocEntry(
-        "Applications Reviewed", styles["toc_h1"], toc_level=0,
-    ))
+    elements.append(
+        TocEntry(
+            "Applications Reviewed",
+            styles["toc_h1"],
+            toc_level=0,
+        )
+    )
     elements.append(Spacer(1, 8))
 
     st = context["stats"]
-    elements.append(Paragraph(
-        "The following application was submitted for Spectra Assure "
-        "assessment. The analysis encompassed recursive "
-        f"extraction and examination of <b>{st['extracted']}</b> "
-        f"artifacts, identification of <b>{st['components']}</b> "
-        f"software components, and mapping of "
-        f"<b>{st['dependencies']}</b> dependencies. "
-        "Each component was evaluated across all applicable SAFE "
-        "assessment categories to produce the findings detailed "
-        "in this report.",
-        styles["body"],
-    ))
+    elements.append(
+        Paragraph(
+            "The following application was submitted for Spectra Assure "
+            "assessment. The analysis encompassed recursive "
+            f"extraction and examination of <b>{st['extracted']}</b> "
+            f"artifacts, identification of <b>{st['components']}</b> "
+            f"software components, and mapping of "
+            f"<b>{st['dependencies']}</b> dependencies. "
+            "Each component was evaluated across all applicable SAFE "
+            "assessment categories to produce the findings detailed "
+            "in this report.",
+            styles["body"],
+        )
+    )
     elements.append(Spacer(1, 12))
 
     # Build platform string
@@ -287,16 +312,23 @@ def _build_applications_reviewed(context: dict, styles: dict) -> list:
 def _build_recommendations_section(context: dict, styles: dict) -> list:
     """Recommendations section with conditional bullets."""
     elements = []
-    elements.append(TocEntry(
-        "Recommendations", styles["toc_h1"], toc_level=0,
-    ))
+    elements.append(
+        TocEntry(
+            "Recommendations",
+            styles["toc_h1"],
+            toc_level=0,
+        )
+    )
     elements.append(Spacer(1, 8))
 
     bullets = _generate_recommendations(context)
     for bullet in bullets:
-        elements.append(Paragraph(
-            f'\u2022 &nbsp; {bullet}', styles["body"],
-        ))
+        elements.append(
+            Paragraph(
+                f"\u2022 &nbsp; {bullet}",
+                styles["body"],
+            )
+        )
         elements.append(Spacer(1, 4))
     return elements
 
@@ -308,30 +340,39 @@ def _build_quick_wins_section(context: dict, styles: dict) -> list:
         return []
 
     elements = []
-    elements.append(TocEntry(
-        "Quick Wins: High-Impact Remediation",
-        styles["toc_h1"], toc_level=0,
-    ))
+    elements.append(
+        TocEntry(
+            "Quick Wins: High-Impact Remediation",
+            styles["toc_h1"],
+            toc_level=0,
+        )
+    )
     elements.append(Spacer(1, 8))
 
     total_cves = sum(e["cve_count"] for e in quick_wins)
-    elements.append(Paragraph(
-        f"The following <b>{len(quick_wins)}</b> component"
-        f"{'s' if len(quick_wins) != 1 else ''} can be updated to "
-        f"resolve a combined <b>{total_cves}</b> known vulnerabilities. "
-        "These represent the highest-impact remediation actions "
-        "available, where a single version update addresses multiple "
-        "security issues. Components are ordered by risk priority.",
-        styles["body"],
-    ))
+    elements.append(
+        Paragraph(
+            f"The following <b>{len(quick_wins)}</b> component"
+            f"{'s' if len(quick_wins) != 1 else ''} can be updated to "
+            f"resolve a combined <b>{total_cves}</b> known vulnerabilities. "
+            "These represent the highest-impact remediation actions "
+            "available, where a single version update addresses multiple "
+            "security issues. Components are ordered by risk priority.",
+            styles["body"],
+        )
+    )
     elements.append(Spacer(1, 12))
 
     # Build table
     headers = [
         Paragraph(f"<b>{h}</b>", styles["table_header"])
         for h in [
-            "Component", "Current", "Recommended",
-            "CVEs Fixed", "Max CVSS", "Flags",
+            "Component",
+            "Current",
+            "Recommended",
+            "CVEs Fixed",
+            "Max CVSS",
+            "Flags",
         ]
     ]
     rows = [headers]
@@ -353,24 +394,30 @@ def _build_quick_wins_section(context: dict, styles: dict) -> list:
         recommended = entry.get("recommended_ver", "")
         rec_display = recommended if recommended else "Latest"
 
-        rows.append([
-            Paragraph(entry["component"], styles["table_cell"]),
-            Paragraph(entry["current_ver"] or "\u2014", styles["table_cell_small"]),
-            Paragraph(f"<b>{rec_display}</b>", styles["table_cell"]),
-            Paragraph(str(entry["cve_count"]), styles["table_cell"]),
-            Paragraph(
-                f'<font color="{cvss_color}"><b>{cvss:.1f}</b></font>',
-                styles["table_cell"],
-            ),
-            Paragraph(
-                f'<font size="6">{flags_str}</font>',
-                styles["table_cell_small"],
-            ),
-        ])
+        rows.append(
+            [
+                Paragraph(entry["component"], styles["table_cell"]),
+                Paragraph(entry["current_ver"] or "\u2014", styles["table_cell_small"]),
+                Paragraph(f"<b>{rec_display}</b>", styles["table_cell"]),
+                Paragraph(str(entry["cve_count"]), styles["table_cell"]),
+                Paragraph(
+                    f'<font color="{cvss_color}"><b>{cvss:.1f}</b></font>',
+                    styles["table_cell"],
+                ),
+                Paragraph(
+                    f'<font size="6">{flags_str}</font>',
+                    styles["table_cell_small"],
+                ),
+            ]
+        )
 
     col_widths = [
-        FRAME_W * 0.25, FRAME_W * 0.13, FRAME_W * 0.15,
-        FRAME_W * 0.12, FRAME_W * 0.12, FRAME_W * 0.23,
+        FRAME_W * 0.25,
+        FRAME_W * 0.13,
+        FRAME_W * 0.15,
+        FRAME_W * 0.12,
+        FRAME_W * 0.12,
+        FRAME_W * 0.23,
     ]
     t = Table(rows, colWidths=col_widths)
     cmds = _data_table_style()
@@ -380,13 +427,16 @@ def _build_quick_wins_section(context: dict, styles: dict) -> list:
     return elements
 
 
-def _build_conclusions_section(context: dict, styles: dict,
-                               sections: dict | None = None) -> list:
+def _build_conclusions_section(context: dict, styles: dict, sections: dict | None = None) -> list:
     """Conclusions section with conditional prose."""
     elements = []
-    elements.append(TocEntry(
-        "Conclusions", styles["toc_h1"], toc_level=0,
-    ))
+    elements.append(
+        TocEntry(
+            "Conclusions",
+            styles["toc_h1"],
+            toc_level=0,
+        )
+    )
     elements.append(Spacer(1, 8))
 
     prose = _generate_conclusions(context, sections)

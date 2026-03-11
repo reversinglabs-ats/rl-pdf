@@ -5,52 +5,57 @@ from __future__ import annotations
 import os
 
 from reportlab.lib.pagesizes import A4
-from reportlab.platypus import Frame, PageTemplate, PageBreak, NextPageTemplate
+from reportlab.platypus import Frame, NextPageTemplate, PageBreak, PageTemplate
 
 from ..constants import (
-    PAGE_W, PAGE_H, MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP, MARGIN_BOTTOM,
     FRAME_W,
+    MARGIN_BOTTOM,
+    MARGIN_LEFT,
+    MARGIN_RIGHT,
+    MARGIN_TOP,
+    PAGE_H,
 )
-from .styles import _get_styles
-from .template import SpectraAssureDocTemplate, _page_cover, _page_footer
-from .sections.cover import _build_cover_page, _build_back_cover
-from .sections.toc import _build_toc
-from .sections.body import (
-    _build_executive_summary,
-    _build_applications_reviewed,
-    _build_recommendations_section,
-    _build_quick_wins_section,
-    _build_conclusions_section,
-)
-from .sections.findings import _build_findings
 from .sections.appendices import (
-    _build_appendix_safe_levels,
     _build_appendix_methodology,
-    _build_vuln_details,
+    _build_appendix_safe_levels,
     _build_components,
     _build_dependencies,
     _build_licenses,
+    _build_vuln_details,
 )
-
+from .sections.body import (
+    _build_applications_reviewed,
+    _build_conclusions_section,
+    _build_executive_summary,
+    _build_quick_wins_section,
+    _build_recommendations_section,
+)
+from .sections.cover import _build_back_cover, _build_cover_page
+from .sections.findings import _build_findings
+from .sections.toc import _build_toc
+from .styles import _get_styles
+from .template import SpectraAssureDocTemplate, _page_cover, _page_footer
 
 DEFAULT_SECTIONS = {
-    "executive_summary":   True,
-    "apps_reviewed":       True,
-    "findings":            True,
-    "recommendations":     True,
-    "quick_wins":          True,
-    "conclusions":         True,
-    "appendix_safe":       True,
-    "appendix_method":     True,
-    "appendix_vulns":      True,
+    "executive_summary": True,
+    "apps_reviewed": True,
+    "findings": True,
+    "recommendations": True,
+    "quick_wins": True,
+    "conclusions": True,
+    "appendix_safe": True,
+    "appendix_method": True,
+    "appendix_vulns": True,
     "appendix_components": True,
-    "appendix_deps":       True,
-    "appendix_licenses":   True,
+    "appendix_deps": True,
+    "appendix_licenses": True,
 }
 
 
 def render_pdf(
-    context: dict, output_path: str, sections: dict | None = None,
+    context: dict,
+    output_path: str,
+    sections: dict | None = None,
 ) -> None:
     """Build the Spectra Assure PDF report using ReportLab Platypus."""
     sec = {**DEFAULT_SECTIONS, **(sections or {})}
@@ -63,28 +68,36 @@ def render_pdf(
         rightMargin=MARGIN_RIGHT,
         topMargin=MARGIN_TOP,
         bottomMargin=MARGIN_BOTTOM,
-        title=(
-            f"Spectra Assure Report — "
-            f'{context["package_name"]}'
-        ),
+        title=(f"Spectra Assure Report — {context['package_name']}"),
         author="ReversingLabs — Spectra Assure",
     )
 
     frame = Frame(
-        MARGIN_LEFT, MARGIN_BOTTOM, FRAME_W,
+        MARGIN_LEFT,
+        MARGIN_BOTTOM,
+        FRAME_W,
         PAGE_H - MARGIN_TOP - MARGIN_BOTTOM,
-        id="main", leftPadding=0, rightPadding=0,
-        topPadding=0, bottomPadding=0,
+        id="main",
+        leftPadding=0,
+        rightPadding=0,
+        topPadding=0,
+        bottomPadding=0,
     )
 
-    doc.addPageTemplates([
-        PageTemplate(
-            id="cover", frames=[frame], onPage=_page_cover,
-        ),
-        PageTemplate(
-            id="content", frames=[frame], onPage=_page_footer,
-        ),
-    ])
+    doc.addPageTemplates(
+        [
+            PageTemplate(
+                id="cover",
+                frames=[frame],
+                onPage=_page_cover,
+            ),
+            PageTemplate(
+                id="content",
+                frames=[frame],
+                onPage=_page_footer,
+            ),
+        ]
+    )
 
     # Build story
     story = []
@@ -162,6 +175,4 @@ def render_pdf(
 
     print(f"Generating PDF: {output_path}")
     doc.multiBuild(story)
-    print(
-        f"PDF written successfully ({os.path.getsize(output_path):,} bytes)"
-    )
+    print(f"PDF written successfully ({os.path.getsize(output_path):,} bytes)")

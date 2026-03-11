@@ -6,7 +6,6 @@ import re
 
 from ..constants import MAX_QUICK_WINS
 
-
 _VERSION_OP_RE = re.compile(r"^[<>=!]+")
 _VERSION_RANGE_RE = re.compile(r"##")
 
@@ -31,7 +30,7 @@ def _parse_version_tuple(ver: str) -> tuple:
     Falls back to the original string for non-numeric segments so that
     comparison still works (lexicographic) when versions aren't purely numeric.
     """
-    parts = []
+    parts: list[tuple[int, int | str]] = []
     for segment in re.split(r"[.\-_+]", ver):
         try:
             parts.append((0, int(segment)))
@@ -98,19 +97,24 @@ def build_quick_wins(all_vulns: list[dict]) -> list[dict]:
         entry["recommended_ver"] = _best_fix_version(entry["fix_versions"])
         del entry["fix_versions"]
         # Keep high-impact items: CVSS >= 7, or any risk flag, or multiple CVEs
-        if (entry["max_cvss"] >= 7
-                or entry["patch_mandate"]
-                or entry["exploit_malware"]
-                or entry["exploit"]
-                or entry["cve_count"] >= 3):
+        if (
+            entry["max_cvss"] >= 7
+            or entry["patch_mandate"]
+            or entry["exploit_malware"]
+            or entry["exploit"]
+            or entry["cve_count"] >= 3
+        ):
             results.append(entry)
 
     # Sort: patch_mandate > malware > exploit > cvss > cve_count
-    results.sort(key=lambda e: (
-        e["patch_mandate"],
-        e["exploit_malware"],
-        e["exploit"],
-        e["max_cvss"],
-        e["cve_count"],
-    ), reverse=True)
+    results.sort(
+        key=lambda e: (
+            e["patch_mandate"],
+            e["exploit_malware"],
+            e["exploit"],
+            e["max_cvss"],
+            e["cve_count"],
+        ),
+        reverse=True,
+    )
     return results[:MAX_QUICK_WINS]
