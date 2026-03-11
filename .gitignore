@@ -1,0 +1,45 @@
+# Python Bytecode & Caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual Environments
+.venv/
+venv/
+env/
+
+# Build / Packaging Artifacts
+build/
+dist/
+*.egg-info/
+*.egg
+*.whl
+
+# Test / Type-Check / Lint Caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.coverage
+htmlcov/
+
+# IDE / Editor Settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS-Specific Files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Generated PDF reports
+reports/*.pdf
+
+# Claude
+CLAUDE.md
+.claude/

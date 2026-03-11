@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rl-pdf"
+version = "0.1.0"
+description = "ReversingLabs Spectra Assure PDF Report Generator"
+requires-python = ">=3.10"
+dependencies = [
+    "reportlab>=4.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff",
+    "mypy",
+    "pytest",
+]
+
+[project.scripts]
+rl-pdf = "rl_pdf.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+rl_pdf = [
+    "assets/*.png",
+    "assets/*.svg",
+    "metadata/data/*.json",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-format = true
+
+[tool.ruff.lint]
+extend-select = [
+  "I",    # isort
+  "UP",   # pyupgrade
+  "B",    # bugbear
+]
+
+[tool.mypy]
+python_version = "3.10"
+mypy_path = ["src"]
+check_untyped_defs = true
+disallow_untyped_defs = false
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+pythonpath = ["src"]
