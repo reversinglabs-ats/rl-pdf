@@ -13,7 +13,7 @@ Reversing Labs make no representations or warranties of any kind, including but 
 - The security, integrity, or confidentiality of submitted files or user data; or
 - The fitness of this application for any particular purpose.
 
-Use of this application is at your own risk. By using this application, you acknowledge that any data submitted to third-party services (e.g., ReversingLabs Spectra Analyze) may be subject to their own terms and conditions.
+Use of this application is at your own risk. By using this application, you acknowledge that any data submitted to third-party services (e.g., ReversingLabs Spectra Assure) may be subject to their own terms and conditions.
 
 In no event shall the developer be liable for any direct, indirect, incidental, special, exemplary, or consequential damages arising out of or in any way connected with the use or misuse of this application.
 
