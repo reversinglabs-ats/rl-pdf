@@ -109,7 +109,7 @@ MAX_QUICK_WINS = 15
 # ---------------------------------------------------------------------------
 # Evaluation sort helpers
 # ---------------------------------------------------------------------------
-STATUS_RANK = {"fail": 0, "warning": 1, "pass": 2}
+STATUS_RANK = {"fail": 0, "warning": 1, "pass": 2}  # nosec B105
 
 
 def filter_and_sort_evaluations(evaluations: list[dict]) -> list[dict]:

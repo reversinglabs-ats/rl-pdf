@@ -124,7 +124,7 @@ def _generate_exec_summary(context: dict, sections: dict | None = None) -> str:
         cnt = f["count"]
         detail_parts.append(f"{cnt} {cat} finding{'s' if cnt != 1 else ''}")
     details = "; ".join(detail_parts)
-    pass_note = ""
+    pass_note = ""  # nosec B105
     if n_pass > 0:
         pass_cats = ", ".join(p["category"].lower() for p in passed)
         pass_note = (
@@ -681,7 +681,7 @@ def _generate_conclusions(context: dict, sections: dict | None = None) -> str:
     # No failures but warnings present
     if not failed and warned:
         warn_cats = ", ".join(w["category"].lower() for w in warned)
-        pass_note = ""
+        pass_note = ""  # nosec B105
         if n_pass > 0:
             pass_cats = ", ".join(p["category"].lower() for p in passed)
             pass_note = (
@@ -708,7 +708,7 @@ def _generate_conclusions(context: dict, sections: dict | None = None) -> str:
 
     # Failures present (with possible warnings)
     cat_list = ", ".join(f["category"].lower() for f in failed)
-    pass_note = ""
+    pass_note = ""  # nosec B105
     if n_pass > 0:
         pass_cats = ", ".join(p["category"].lower() for p in passed)
         pass_note = (
@@ -753,32 +753,32 @@ def _describe_assessment(category: str, status: str, count: int) -> str:
     """Generate a prose description for a SAFE assessment item."""
     descriptions = {
         "licenses": {
-            "pass": "No license compliance issues",
+            "pass": "No license compliance issues",  # nosec B105
             "fail": f"{count} license compliance issue{'s' if count != 1 else ''}",
             "warning": "License compliance review recommended",
         },
         "secrets": {
-            "pass": "No sensitive information detected",
+            "pass": "No sensitive information detected",  # nosec B105
             "fail": f"{count} secret{'s' if count != 1 else ''} found in package",
             "warning": "Potential sensitive information detected",
         },
         "vulnerabilities": {
-            "pass": "No known vulnerabilities detected",
+            "pass": "No known vulnerabilities detected",  # nosec B105
             "fail": f"{count} known vulnerabilit{'ies' if count != 1 else 'y'}",
             "warning": "Vulnerability review recommended",
         },
         "hardening": {
-            "pass": "No application hardening issues",
+            "pass": "No application hardening issues",  # nosec B105
             "fail": f"{count} hardening issue{'s' if count != 1 else ''}",
             "warning": "Hardening review recommended",
         },
         "tampering": {
-            "pass": "No evidence of software tampering",
+            "pass": "No evidence of software tampering",  # nosec B105
             "fail": f"{count} tampering indicator{'s' if count != 1 else ''}",
             "warning": "Tampering review recommended",
         },
         "malware": {
-            "pass": "No evidence of malware inclusion",
+            "pass": "No evidence of malware inclusion",  # nosec B105
             "fail": f"{count} malware indicator{'s' if count != 1 else ''}",
             "warning": "Malware review recommended",
         },
