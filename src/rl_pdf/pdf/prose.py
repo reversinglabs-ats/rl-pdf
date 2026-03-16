@@ -165,9 +165,7 @@ def _generate_exec_summary(context: dict, sections: dict | None = None) -> str:
     )
 
 
-def _generate_finding_prose(
-    category: str, status: str, count: int, context: dict
-) -> str:
+def _generate_finding_prose(category: str, status: str, count: int, context: dict) -> str:
     """Generate per-category prose for the Findings section."""
     cat = category.lower()
     st = context["stats"]
@@ -455,7 +453,6 @@ def _generate_finding_prose(
         f"The analysis identified <b>{count}</b> {desc} "
         f"finding{'s' if count != 1 else ''} requiring review."
     )
-
 
 
 def _generate_recommendations(context: dict) -> list[str]:
