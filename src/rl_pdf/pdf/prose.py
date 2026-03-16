@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from ..constants import (
     _STEP_TYPE_ORDER,
-    filter_and_sort_evaluations,
     partition_assessments,
 )
 
@@ -167,7 +166,7 @@ def _generate_exec_summary(context: dict, sections: dict | None = None) -> str:
 
 
 def _generate_finding_prose(
-    category: str, status: str, count: int, context: dict, evaluations: list[dict] | None = None
+    category: str, status: str, count: int, context: dict
 ) -> str:
     """Generate per-category prose for the Findings section."""
     cat = category.lower()
@@ -458,30 +457,6 @@ def _generate_finding_prose(
     )
 
 
-def _append_evaluation_details(base_prose: str, evaluations: list[dict] | None) -> str:
-    """Append per-evaluation metadata details to base prose when available."""
-    if not evaluations:
-        return base_prose
-
-    triggered = filter_and_sort_evaluations(evaluations)
-    if not triggered:
-        return base_prose
-
-    parts = [base_prose, "<br/><br/>"]
-    parts.append(
-        '<font face="Helvetica-Bold" size="8">'
-        "The following policy evaluations were triggered:</font><br/>"
-    )
-    for ev in triggered:
-        pid = ev.get("policy_id", "")
-        label = ev.get("label", "")
-
-        parts.append(f'<br/><font face="Helvetica-Bold" size="8">{pid}</font> — {label}')
-        desc = ev.get("description", "")
-        if desc:
-            parts.append(f'<br/><font face="Helvetica" size="7" color="#867d79">{desc}</font>')
-    return "".join(parts)
-
 
 def _generate_recommendations(context: dict) -> list[str]:
     """Generate recommendation bullets based on assessment results."""
@@ -651,7 +626,6 @@ def _collect_policy_steps(evaluations: list[dict]) -> list[str]:
 
 def _generate_conclusions(context: dict, sections: dict | None = None) -> str:
     """Generate conclusions prose based on overall results."""
-    _sec = sections or {}  # reserved for future section-aware prose
     pkg = context["package_name"]
     assessments = context["assessments"]
     st = context["stats"]

@@ -18,7 +18,6 @@ from ...constants import (
     RL_PASS,
     RL_WARN,
     cvss_to_severity,
-    filter_and_sort_evaluations,
 )
 from ..prose import (
     _generate_conclusions,
@@ -28,7 +27,6 @@ from ..prose import (
 from ..styles import (
     _add_alt_row_shading,
     _data_table_style,
-    _make_status_badge,
     _severity_color,
 )
 from ..template import TocEntry
@@ -181,38 +179,6 @@ def _build_dashboard_cards(context: dict, styles: dict) -> list:
     elements.append(cards_tbl)
     elements.append(Spacer(1, 16))
     return elements
-
-
-def _build_evaluation_table(evaluations: list[dict], styles: dict) -> list:
-    """Build a compact table of triggered policy evaluations."""
-    triggered = filter_and_sort_evaluations(evaluations)
-    if not triggered:
-        return []
-
-    headers = [
-        Paragraph(f"<b>{h}</b>", styles["table_header"])
-        for h in ["Policy", "Status", "Finding", "Priority", "Effort"]
-    ]
-    rows = [headers]
-    for ev in triggered:
-        p_val = ev.get("priority")
-        p_str = f"P{p_val}" if p_val is not None else "\u2014"
-        rows.append(
-            [
-                Paragraph(ev.get("policy_id", ""), styles["mono_small"]),
-                _make_status_badge(ev.get("status", "pass"), styles),
-                Paragraph(ev.get("label", ""), styles["table_cell_small"]),
-                Paragraph(p_str, styles["table_cell_small"]),
-                Paragraph(ev.get("effort", "").title(), styles["table_cell_small"]),
-            ]
-        )
-
-    col_widths = [55, 55, FRAME_W - 220, 45, 55]
-    tbl = Table(rows, colWidths=col_widths)
-    cmds = _data_table_style()
-    _add_alt_row_shading(cmds, len(rows))
-    tbl.setStyle(TableStyle(cmds))
-    return [tbl]
 
 
 def _build_executive_summary(context: dict, styles: dict, sections: dict | None = None) -> list:

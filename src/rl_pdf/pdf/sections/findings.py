@@ -442,7 +442,6 @@ def _build_findings(context: dict, styles: dict) -> list:
             a["status"],
             a["count"],
             context,
-            evaluations=a.get("evaluations"),
         )
         elements.append(Paragraph(base_prose, styles["body"]))
         elements.append(Spacer(1, 8))

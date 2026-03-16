@@ -22,45 +22,6 @@ from ...constants import (
 )
 
 
-def _build_banner(context: dict, styles: dict) -> list:
-    """Dark banner bar with RL icon and report title."""
-    icon_path = DEFAULT_ASSETS / "rl-icon.png"
-    cells = []
-    if icon_path.exists():
-        cells.append(Image(str(icon_path), width=28, height=28))
-    else:
-        cells.append("")
-    cells.append(
-        Paragraph(
-            '<font face="Helvetica" color="#867d79" size="8"><b>TRUST DELIVERED</b></font>',
-            styles["body"],
-        )
-    )
-    cells.append(
-        Paragraph(
-            '<font face="Helvetica" color="#ffffff" size="9">'
-            "<b>SBOM &amp; Security Report</b></font>",
-            styles["body"],
-        )
-    )
-
-    banner = Table([cells], colWidths=[36, None, 160])
-    banner.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, -1), RL_DARK),
-                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("LEFTPADDING", (0, 0), (0, 0), 12),
-                ("RIGHTPADDING", (-1, -1), (-1, -1), 12),
-                ("TOPPADDING", (0, 0), (-1, -1), 8),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
-                ("ALIGN", (-1, 0), (-1, 0), "RIGHT"),
-            ]
-        )
-    )
-    return [banner, Spacer(1, 16)]
-
-
 def _build_cover_page(context: dict, styles: dict) -> list:
     """Full-page cover: banner, title, package name, date."""
     elements = []
