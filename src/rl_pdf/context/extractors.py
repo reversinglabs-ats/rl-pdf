@@ -9,7 +9,7 @@ from ..metadata.loader import enrich_evaluations
 
 
 def _severity_order(severity: str) -> int:
-    return {"high": 0, "medium": 1, "low": 2}.get(severity, 3)
+    return {"critical": 0, "high": 1, "medium": 2, "low": 3}.get(severity, 4)
 
 
 def _quality_sort_key(component: dict) -> tuple:
@@ -31,7 +31,7 @@ def _extract_file_info(info: dict, rl_data: dict) -> dict:
     """Extract file identity, hashes, classification, and quality metadata."""
     file_info = info.get("file", {})
     identity = file_info.get("identity", {})
-    hashes = {h[0]: h[1] for h in file_info.get("hashes", [])}
+    hashes = {h[0]: h[1] for h in file_info.get("hashes", []) if len(h) >= 2}
     package_name = identity.get("product", "") or file_info.get("name", "Unknown Package")
     return {
         "package_name": package_name,

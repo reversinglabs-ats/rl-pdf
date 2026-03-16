@@ -293,7 +293,7 @@ def _build_vuln_details(context: dict, styles: dict) -> list:
         fix = "Y" if v["fixable"] else "N"
         tri = "Y" if v["triaged"] else "N"
         exp_color = RL_FAIL if v["exploit"] else RL_PASS
-        fix_color = RL_FAIL if v["fixable"] else RL_PASS
+        fix_color = RL_PASS if v["fixable"] else RL_FAIL
 
         rows.append(
             [

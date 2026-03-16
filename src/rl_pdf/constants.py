@@ -126,7 +126,7 @@ def filter_and_sort_evaluations(evaluations: list[dict]) -> list[dict]:
 
 def partition_assessments(assessments: list[dict]) -> tuple[list, list, list]:
     """Split assessments into (failed, warned, passed) lists."""
-    failed = [a for a in assessments if a["status"] == "fail"]
-    warned = [a for a in assessments if a["status"] == "warning"]
-    passed = [a for a in assessments if a["status"] == "pass"]
+    failed = [a for a in assessments if a.get("status") == "fail"]
+    warned = [a for a in assessments if a.get("status") == "warning"]
+    passed = [a for a in assessments if a.get("status") == "pass"]
     return failed, warned, passed
