@@ -18,13 +18,13 @@ def test_load_rl_json_valid():
 
 
 def test_load_rl_json_missing_file():
-    with pytest.raises(OSError):
+    with pytest.raises(SystemExit, match="could not read"):
         load_rl_json("/nonexistent/path/report.rl.json")
 
 
-def test_load_rl_json_malformed():
+def test_load_rl_json_malformed(tmp_path):
     bad = FIXTURES / "bad.json"
-    with pytest.raises(Exception):
+    with pytest.raises(SystemExit, match="failed to parse JSON"):
         load_rl_json(str(bad))
 
 
@@ -36,7 +36,7 @@ def test_load_cve_csv_valid():
 
 
 def test_load_cve_csv_missing_file():
-    with pytest.raises(OSError):
+    with pytest.raises(SystemExit, match="could not read"):
         load_cve_csv("/nonexistent/path/report.cve.csv")
 
 

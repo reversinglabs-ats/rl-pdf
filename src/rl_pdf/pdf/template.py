@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime
 import re
 
 from reportlab.lib.units import mm
@@ -65,6 +66,6 @@ def _page_footer(canvas, doc):
     canvas.line(MARGIN_LEFT, y + 10, PAGE_W - MARGIN_RIGHT, y + 10)
 
     # Footer text
-    footer_text = f"{doc.page} | \u00a92025 ReversingLabs \u2013 All Rights Reserved TRUST DELIVERED"
+    footer_text = f"{doc.page} | \u00a9{datetime.date.today().year} ReversingLabs \u2013 All Rights Reserved TRUST DELIVERED"
     canvas.drawCentredString(PAGE_W / 2, y, footer_text)
     canvas.restoreState()

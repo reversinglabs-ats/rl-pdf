@@ -91,6 +91,22 @@ rl-pdf --rl-json report.rl.json --cve-csv report.cve.csv --output dashboard.pdf
 rl-pdf --rl-json report.rl.json --cve-csv report.cve.csv --sections executive_summary,findings
 ```
 
+Example run:
+
+```
+$ rl-pdf --rl-json report.rl.json --cve-csv report.cve.csv --output report.pdf
+Loading RL JSON: report.rl.json
+Loading CVE CSV: report.cve.csv
+  -> 142 CVE rows loaded
+Loading scanner metadata...
+  -> 11 policy definitions loaded
+Building report context...
+  -> 87 components, 142 vulnerabilities
+Generating PDF: report.pdf
+PDF written successfully (234,567 bytes)
+```
+
+The output is a multi-page PDF containing the cover page, table of contents, and all selected report sections.
 
 ## Report Contents
 

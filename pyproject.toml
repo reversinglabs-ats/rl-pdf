@@ -7,9 +7,19 @@ name = "rl-pdf"
 version = "0.1.0"
 description = "ReversingLabs Spectra Assure PDF Report Generator"
 requires-python = ">=3.10"
+license = "MIT"
+readme = "README.md"
+authors = [
+    { name = "ReversingLabs", email = "support@reversinglabs.com" },
+]
 dependencies = [
     "reportlab>=4.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/reversinglabs-ats/rl-pdf"
+Repository = "https://github.com/reversinglabs-ats/rl-pdf"
+Issues = "https://github.com/reversinglabs-ats/rl-pdf/issues"
 
 [project.optional-dependencies]
 dev = [
