@@ -34,7 +34,7 @@ jobs:
       - name: Bandit SAST
         run: |
           pip install bandit
-          bandit -r src/ -q --skip B105
+          bandit -r src/ -q
 
   trivy:
     name: Trivy filesystem scan
