@@ -77,32 +77,26 @@ Examples:
             sys.exit(1)
         sections = {k: (k in requested) for k in DEFAULT_SECTIONS}
 
-    try:
-        print(f"Loading RL JSON: {args.rl_json}")
-        rl_data = load_rl_json(args.rl_json)
+    print(f"Loading RL JSON: {args.rl_json}")
+    rl_data = load_rl_json(args.rl_json)
 
-        print(f"Loading CVE CSV: {args.cve_csv}")
-        csv_rows = load_cve_csv(args.cve_csv)
-        print(f"  -> {len(csv_rows)} CVE rows loaded")
+    print(f"Loading CVE CSV: {args.cve_csv}")
+    csv_rows = load_cve_csv(args.cve_csv)
+    print(f"  -> {len(csv_rows)} CVE rows loaded")
 
-        print("Loading scanner metadata...")
-        policies = load_all_policies()
-        label_index = build_label_index(policies)
-        if policies:
-            print(f"  -> {len(policies)} policy definitions loaded")
-        else:
-            print("  -> No metadata found, using built-in prose")
+    print("Loading scanner metadata...")
+    policies = load_all_policies()
+    label_index = build_label_index(policies)
+    if policies:
+        print(f"  -> {len(policies)} policy definitions loaded")
+    else:
+        print("  -> No metadata found, using built-in prose")
 
-        print("Building report context...")
-        context = build_report_context(rl_data, csv_rows, policies, label_index)
-        print(
-            f"  -> {context['stats']['components']} components, "
-            f"{context['vuln_stats']['total']} vulnerabilities"
-        )
+    print("Building report context...")
+    context = build_report_context(rl_data, csv_rows, policies, label_index)
+    print(
+        f"  -> {context['stats']['components']} components, "
+        f"{context['vuln_stats']['total']} vulnerabilities"
+    )
 
-        render_pdf(context, args.output, sections=sections)
-    except SystemExit:
-        raise
-    except Exception as exc:
-        print(f"Error: report generation failed: {exc}", file=sys.stderr)
-        sys.exit(1)
+    render_pdf(context, args.output, sections=sections)
