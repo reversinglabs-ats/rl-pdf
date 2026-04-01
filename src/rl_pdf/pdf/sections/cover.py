@@ -92,13 +92,22 @@ def _build_cover_page(context: dict, styles: dict) -> list:
     )
     elements.append(Spacer(1, 30))
 
-    # Date
+    # Dates: scan date (from input data) and report generation date
     ts = context.get("timestamp", "")
-    date_str = ts.split("T")[0] if "T" in ts else ts
-    if date_str:
+    scan_date = ts.split("T")[0] if "T" in ts else ts
+    report_date = context.get("report_generated", "")
+
+    date_lines = []
+    if report_date:
+        date_lines.append(f"Report Date: {report_date}")
+    if scan_date:
+        date_lines.append(f"Scan Date: {scan_date}")
+    if date_lines:
         elements.append(
             Paragraph(
-                f'<font face="Helvetica" color="{RL_MUTED.hexval()}" size="10">{date_str}</font>',
+                f'<font face="Helvetica" color="{RL_MUTED.hexval()}" size="10">'
+                + "<br/>".join(date_lines)
+                + "</font>",
                 styles["body"],
             )
         )
