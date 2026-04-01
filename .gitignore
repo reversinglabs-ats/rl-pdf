@@ -37,5 +37,8 @@ Thumbs.db
 # Logs
 *.log
 
+# Generated PDFs
+*.pdf
+
 # Claude Code
 .claude/

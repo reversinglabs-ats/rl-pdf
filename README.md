@@ -44,15 +44,29 @@ python -m rl_pdf --rl-json report.rl.json --cve-csv report.cve.csv
 | `--rl-json`  | Yes      | —            | Path to `report.rl.json` from Spectra Assure CLI |
 | `--cve-csv`  | Yes      | —            | Path to `report.cve.csv` from Spectra Assure CLI |
 | `--output`   | No       | `report.pdf` | Output PDF file path                     |
+| `--sections` | No       | all          | Comma-separated list of sections to include |
+
+Available sections for `--sections`:
+
+`executive_summary`, `apps_reviewed`, `findings`, `recommendations`, `quick_wins`, `conclusions`, `appendix_safe`, `appendix_method`, `appendix_vulns`, `appendix_components`, `appendix_deps`, `appendix_licenses`
+
+By default, all sections are included. To generate a report with only specific sections:
+
+```bash
+rl-pdf --rl-json report.rl.json --cve-csv report.cve.csv --sections findings,appendix_vulns
+```
 
 ### Examples
 
 ```bash
-# Default output (report.pdf)
+# Default output (report.pdf in the current directory)
 rl-pdf --rl-json report.rl.json --cve-csv report.cve.csv
 
 # Custom output path
 rl-pdf --rl-json report.rl.json --cve-csv report.cve.csv --output dashboard.pdf
+
+# Only executive summary and findings
+rl-pdf --rl-json report.rl.json --cve-csv report.cve.csv --sections executive_summary,findings
 ```
 
 ## Report Contents

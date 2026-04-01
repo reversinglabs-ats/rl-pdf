@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import datetime
+
 from ..data.merging import aggregate_cve_rows, merge_vulnerabilities
 from ..data.quick_wins import build_quick_wins
 from .extractors import (
@@ -48,6 +50,7 @@ def build_report_context(
 
     return {
         **file_ctx,
+        "report_generated": datetime.date.today().isoformat(),
         "scan_level": scan_level,
         "stats": {
             "components": stats.get("components", 0),
