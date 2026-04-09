@@ -60,6 +60,11 @@ def build_quick_wins(all_vulns: list[dict]) -> list[dict]:
     for v in all_vulns:
         if not v.get("fixable"):
             continue
+        # Triaged CVEs are dismissed by the analyst — they should not drive
+        # remediation recommendations. A component whose only fixable CVEs
+        # are all triaged drops out of Quick Wins entirely.
+        if v.get("triaged"):
+            continue
         resolved = v.get("resolved_ver", "")
         product = v.get("product_name", "")
         if not product:

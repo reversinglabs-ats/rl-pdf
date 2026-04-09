@@ -339,13 +339,14 @@ def _build_vuln_details(context: dict, styles: dict) -> list:
                     ),
                 ),
                 Paragraph(
-                    tri,
+                    f'<font face="Helvetica" '
+                    f'color="{(RL_MUTED if v["triaged"] else RL_DARK).hexval()}">'
+                    f"<b>{tri}</b></font>",
                     ParagraphStyle(
                         "f3",
                         fontName="Helvetica",
                         fontSize=7,
                         alignment=TA_CENTER,
-                        textColor=RL_DARK,
                     ),
                 ),
             ]

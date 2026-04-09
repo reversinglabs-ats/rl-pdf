@@ -66,10 +66,20 @@ def _generate_exec_summary(context: dict, sections: dict | None = None) -> str:
     if not failed and (warned or vs["total"] > 0):
         obs_parts = []
         if vs["total"] > 0:
-            obs_parts.append(
-                f"{vs['total']} known vulnerabilit"
-                f"{'ies were' if vs['total'] != 1 else 'y was'} detected"
-            )
+            triaged_n = vs.get("triaged", 0)
+            active_n = vs.get("active", vs["total"])
+            if triaged_n > 0:
+                obs_parts.append(
+                    f"{vs['total']} known vulnerabilit"
+                    f"{'ies were' if vs['total'] != 1 else 'y was'} detected "
+                    f"(<b>{active_n}</b> active, <b>{triaged_n}</b> triaged "
+                    f"as not applicable)"
+                )
+            else:
+                obs_parts.append(
+                    f"{vs['total']} known vulnerabilit"
+                    f"{'ies were' if vs['total'] != 1 else 'y was'} detected"
+                )
         for w in warned:
             obs_parts.append(f"{w['category'].lower()} review is recommended")
         observations = "; ".join(obs_parts) if obs_parts else ""
@@ -295,6 +305,16 @@ def _generate_finding_prose(category: str, status: str, count: int, context: dic
         if vs["low"]:
             parts.append(f"{vs['low']} low")
         sev_text = " Severity breakdown: " + ", ".join(parts) + "." if parts else ""
+        triaged_text = ""
+        if vs.get("triaged", 0) > 0:
+            active_n = vs.get("active", vs["total"])
+            triaged_text = (
+                f" Of the total, <b>{active_n}</b> "
+                f"{'remain' if active_n != 1 else 'remains'} active and "
+                f"<b>{vs['triaged']}</b> "
+                f"{'have' if vs['triaged'] != 1 else 'has'} been triaged as "
+                "not applicable by an analyst."
+            )
         exploit_text = ""
         if vs["exploit"] > 0:
             exploit_text = (
@@ -321,6 +341,7 @@ def _generate_finding_prose(category: str, status: str, count: int, context: dic
             f"known vulnerabilit"
             f"{'ies' if count != 1 else 'y'} across "
             f"<b>{n_comps}</b> analyzed components.{sev_text}"
+            f"{triaged_text}"
             f"{exploit_text}{fix_text} "
             "Components were correlated against CVE databases "
             "and scored using CVSS methodology. The detailed "

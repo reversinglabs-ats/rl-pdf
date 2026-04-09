@@ -32,11 +32,11 @@ def build_report_context(
 
     file_ctx = _extract_file_info(info, rl_data)
     assessments = _extract_assessments(metadata, policies, label_index)
-    vuln_stats = _extract_vuln_stats(stats)
-    # Merge vulnerabilities once, reuse for top_vulns and quick_wins
+    # Merge vulnerabilities once, reuse for vuln_stats, top_vulns, and quick_wins
     csv_cves = aggregate_cve_rows(csv_rows)
     json_vulns = metadata.get("vulnerabilities", {})
     all_vulns = merge_vulnerabilities(json_vulns, csv_cves)
+    vuln_stats = _extract_vuln_stats(stats, all_vulns)
     top_vulns = _extract_top_vulns(all_vulns)
     quick_wins = build_quick_wins(all_vulns)
     top_components, component_types = _extract_components(metadata)

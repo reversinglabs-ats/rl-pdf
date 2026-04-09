@@ -105,21 +105,54 @@ def _extract_assessments(
     return assessments
 
 
-def _extract_vuln_stats(stats: dict) -> dict:
-    """Extract vulnerability statistics from report statistics."""
+def _extract_vuln_stats(stats: dict, merged_vulns: list[dict] | None = None) -> dict:
+    """Extract vulnerability statistics from report statistics.
+
+    When ``merged_vulns`` is provided, the result also includes per-severity
+    "active" counts (excluding triaged CVEs) so that downstream consumers can
+    distinguish actionable vulnerabilities from analyst-dismissed ones.
+    """
     vuln_stats_raw = stats.get("vulnerabilities", {})
-    return {
+    total = vuln_stats_raw.get("total", 0)
+    triaged = vuln_stats_raw.get("triaged", 0)
+
+    out = {
         "critical": vuln_stats_raw.get("critical", 0),
         "high": vuln_stats_raw.get("high", 0),
         "medium": vuln_stats_raw.get("medium", 0),
         "low": vuln_stats_raw.get("low", 0),
-        "total": vuln_stats_raw.get("total", 0),
+        "total": total,
         "exploit": vuln_stats_raw.get("exploit", 0),
         "malware": vuln_stats_raw.get("malware", 0),
         "fixable": vuln_stats_raw.get("fixable", 0),
-        "triaged": vuln_stats_raw.get("triaged", 0),
+        "triaged": triaged,
         "mandate": vuln_stats_raw.get("mandate", 0),
+        # Active = not triaged. Defaults derived from raw stats; per-severity
+        # active counts are only accurate when merged_vulns is supplied.
+        "active": max(total - triaged, 0),
+        "active_critical": vuln_stats_raw.get("critical", 0),
+        "active_high": vuln_stats_raw.get("high", 0),
+        "active_medium": vuln_stats_raw.get("medium", 0),
+        "active_low": vuln_stats_raw.get("low", 0),
     }
+
+    if merged_vulns is not None:
+        active_by_sev: Counter = Counter()
+        triaged_count = 0
+        for v in merged_vulns:
+            if v.get("triaged"):
+                triaged_count += 1
+                continue
+            active_by_sev[v.get("severity", "info")] += 1
+        # Recompute active totals from the merged list — authoritative
+        out["triaged"] = triaged_count
+        out["active"] = sum(active_by_sev.values())
+        out["active_critical"] = active_by_sev.get("critical", 0)
+        out["active_high"] = active_by_sev.get("high", 0)
+        out["active_medium"] = active_by_sev.get("medium", 0)
+        out["active_low"] = active_by_sev.get("low", 0)
+
+    return out
 
 
 def _extract_top_vulns(all_vulns: list[dict]) -> list[dict]:
