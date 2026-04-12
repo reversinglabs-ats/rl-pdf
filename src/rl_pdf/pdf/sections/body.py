@@ -276,7 +276,7 @@ def _build_applications_reviewed(context: dict, styles: dict) -> list:
 
 
 def _build_recommendations_section(context: dict, styles: dict) -> list:
-    """Recommendations section with conditional bullets."""
+    """Recommendations section with Immediate / Long-Term sub-headings."""
     elements = []
     elements.append(
         TocEntry(
@@ -287,15 +287,19 @@ def _build_recommendations_section(context: dict, styles: dict) -> list:
     )
     elements.append(Spacer(1, 8))
 
-    bullets = _generate_recommendations(context)
-    for bullet in bullets:
-        elements.append(
-            Paragraph(
-                f"\u2022 &nbsp; {bullet}",
-                styles["body"],
+    sections = _generate_recommendations(context)
+    for i, (heading, bullets) in enumerate(sections):
+        if i > 0:
+            elements.append(Spacer(1, 8))
+        elements.append(Paragraph(f"<b>{heading}</b>", styles["h3"]))
+        for j, bullet in enumerate(bullets, 1):
+            elements.append(
+                Paragraph(
+                    f"<b>{j}.</b> &nbsp; {bullet}",
+                    styles["body"],
+                )
             )
-        )
-        elements.append(Spacer(1, 4))
+            elements.append(Spacer(1, 4))
     return elements
 
 

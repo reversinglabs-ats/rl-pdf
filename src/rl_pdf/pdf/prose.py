@@ -6,6 +6,61 @@ from ..constants import (
     _STEP_TYPE_ORDER,
     partition_assessments,
 )
+from ..data.quick_wins import _best_fix_version
+
+
+def _best_fix_ver(versions: list[str]) -> str:
+    """Pick the highest version from a list of resolved-version strings.
+
+    Thin wrapper around the quick_wins version comparator, exposed here so
+    that section builders can import it without reaching into the data layer.
+    """
+    return _best_fix_version(versions)
+
+
+def _top_offenders_text(context: dict, max_items: int = 3) -> str:
+    """Build a prose fragment naming the top problematic components.
+
+    Pulls from ``quick_wins`` (preferred — already filtered, prioritised) or
+    falls back to grouping ``all_vulns`` by product_name. Returns an empty
+    string when there is nothing actionable to surface.
+
+    Handles edge cases: 0 quick wins, 1 quick win, triaged-only packages,
+    packages with no vulns, and missing context keys.
+    """
+    qw = context.get("quick_wins", [])
+    if qw:
+        items = qw[:max_items]
+        parts = []
+        for e in items:
+            name = e.get("component", "")
+            cve_n = e.get("cve_count", 0)
+            if name:
+                parts.append(f"<b>{name}</b> ({cve_n} CVE{'s' if cve_n != 1 else ''})")
+        if not parts:
+            return ""
+        if len(parts) == 1:
+            return f" Key affected component{'s include' if len(qw) > 1 else ' is'} {parts[0]}."
+        return " Key affected components include " + ", ".join(parts[:-1]) + f", and {parts[-1]}."
+
+    # Fallback: derive from all_vulns when quick_wins is empty
+    all_vulns = context.get("all_vulns", [])
+    active = [v for v in all_vulns if not v.get("triaged") and v.get("product_name")]
+    if not active:
+        return ""
+    # Group by product, count unique CVEs, pick the top N
+    by_product: dict[str, set[str]] = {}
+    for v in active:
+        by_product.setdefault(v["product_name"], set()).add(v["id"])
+    ranked = sorted(by_product.items(), key=lambda t: len(t[1]), reverse=True)
+    items = ranked[:max_items]
+    parts = []
+    for name, cve_ids in items:
+        n = len(cve_ids)
+        parts.append(f"<b>{name}</b> ({n} CVE{'s' if n != 1 else ''})")
+    if len(parts) == 1:
+        return f" Key affected component is {parts[0]}."
+    return " Key affected components include " + ", ".join(parts[:-1]) + f", and {parts[-1]}."
 
 
 def _generate_exec_summary(context: dict, sections: dict | None = None) -> str:
@@ -121,7 +176,7 @@ def _generate_exec_summary(context: dict, sections: dict | None = None) -> str:
             f"{observations}. These findings are informational in "
             "nature and do not represent an immediate deployment risk, "
             "but should be monitored as part of ongoing security "
-            f"hygiene.{qw_note}{findings_note}"
+            f"hygiene.{_top_offenders_text(context)}{qw_note}{findings_note}"
         )
 
     # Has failures
@@ -171,7 +226,7 @@ def _generate_exec_summary(context: dict, sections: dict | None = None) -> str:
         f"Specifically: {details}. Prompt remediation is recommended "
         "to reduce risk exposure and bring the package into "
         f"compliance with organizational security policies."
-        f"{pass_note}{qw_note}"
+        f"{_top_offenders_text(context)}{pass_note}{qw_note}"
     )
 
 
@@ -476,49 +531,87 @@ def _generate_finding_prose(category: str, status: str, count: int, context: dic
     )
 
 
-def _generate_recommendations(context: dict) -> list[str]:
-    """Generate recommendation bullets based on assessment results."""
+def _generate_recommendations(
+    context: dict,
+) -> list[tuple[str, list[str]]]:
+    """Generate structured recommendation sections.
+
+    Returns a list of ``(heading, bullets)`` tuples. Each heading becomes a
+    sub-section in the Recommendations page; bullets are the items under it.
+
+    Two tiers when findings exist:
+    - **Immediate Priorities** — per-category remediation naming specific
+      components when possible (data-driven from quick_wins / all_vulns).
+    - **Long-Term Security Governance** — general posture hardening.
+
+    When there are no failures, a single "Ongoing Security Practices" section
+    is returned instead.
+    """
     assessments = context["assessments"]
     failed, _, _ = partition_assessments(assessments)
 
     if not failed:
         return [
-            "Continue adhering to current secure development practices "
-            "and maintain the security posture demonstrated in this "
-            "assessment.",
-            "Monitor all third-party dependencies for newly disclosed "
-            "vulnerabilities using automated tooling and update "
-            "promptly when patches become available.",
-            "Perform periodic reassessments — ideally as part of the "
-            "CI/CD pipeline — to ensure security posture is maintained "
-            "as the software evolves and new threats emerge.",
-            "Keep all third-party libraries and transitive dependencies "
-            "up to date with the latest stable releases, prioritizing "
-            "components with known security track records.",
-            "Use this clean assessment as a baseline for future "
-            "comparisons. Document the results for compliance records "
-            "and audit readiness.",
-            "Integrate Spectra Assure SAFE assessments into the "
-            "software delivery lifecycle to catch regressions before "
-            "deployment.",
-            "Establish a vulnerability disclosure monitoring process "
-            "for key dependencies so that newly published CVEs are "
-            "triaged within your organization's SLA.",
+            (
+                "Ongoing Security Practices",
+                [
+                    "Continue adhering to current secure development practices "
+                    "and maintain the security posture demonstrated in this "
+                    "assessment.",
+                    "Monitor all third-party dependencies for newly disclosed "
+                    "vulnerabilities using automated tooling and update "
+                    "promptly when patches become available.",
+                    "Perform periodic reassessments — ideally as part of the "
+                    "CI/CD pipeline — to ensure security posture is maintained "
+                    "as the software evolves and new threats emerge.",
+                    "Keep all third-party libraries and transitive dependencies "
+                    "up to date with the latest stable releases, prioritizing "
+                    "components with known security track records.",
+                    "Use this clean assessment as a baseline for future "
+                    "comparisons. Document the results for compliance records "
+                    "and audit readiness.",
+                    "Integrate Spectra Assure SAFE assessments into the "
+                    "software delivery lifecycle to catch regressions before "
+                    "deployment.",
+                    "Establish a vulnerability disclosure monitoring process "
+                    "for key dependencies so that newly published CVEs are "
+                    "triaged within your organization's SLA.",
+                ],
+            )
         ]
 
     vs = context["vuln_stats"]
-    bullets = []
+
+    # --- Build the "upgrade specific libraries" bullet dynamically ---
+    qw = context.get("quick_wins", [])
+    if qw:
+        lib_names = [e["component"] for e in qw[:5]]
+        if len(lib_names) == 1:
+            lib_list = f"<b>{lib_names[0]}</b>"
+        else:
+            lib_list = ", ".join(f"<b>{n}</b>" for n in lib_names[:-1])
+            lib_list += f", and <b>{lib_names[-1]}</b>"
+        upgrade_bullet = (
+            f"Upgrade vulnerable third-party libraries — the following "
+            f"should be updated to their latest secure versions: {lib_list}. "
+            f"See the Quick Wins section for recommended target versions."
+        )
+    else:
+        upgrade_bullet = (
+            "Upgrade all vulnerable third-party libraries to their latest "
+            "secure versions. Prioritize components with critical and high "
+            "severity CVEs."
+        )
+
     rec_map = {
         "vulnerabilities": (
             "Remediate identified vulnerabilities, prioritizing "
-            "critical and high severity findings first. Apply "
-            "available patches and update affected components to "
-            "their latest secure versions. "
+            "critical and high severity findings first. "
             + (
-                f"Of the {vs['total']} vulnerabilities found, "
-                f"{vs['fixable']} have known fixes available — "
+                f"Of the <b>{vs['total']}</b> vulnerabilities found, "
+                f"<b>{vs['fixable']}</b> have known fixes available — "
                 "these should be addressed immediately. "
-                if vs["fixable"] > 0
+                if vs.get("fixable", 0) > 0
                 else ""
             )
             + "Establish a triage process to track remediation "
@@ -531,66 +624,70 @@ def _generate_recommendations(context: dict) -> list[str]:
             "or passwords should be considered compromised and "
             "replaced. Implement pre-commit hooks and secret "
             "scanning in CI/CD pipelines to prevent future "
-            "credential leakage. Review access logs for any "
-            "services associated with exposed credentials."
+            "credential leakage."
         ),
         "malware": (
             "Investigate and remove all malware indicators "
             "immediately — this is the highest priority finding. "
             "Quarantine affected components and verify the "
             "integrity of the software supply chain end-to-end. "
-            "Rebuild affected artifacts from trusted sources and "
-            "consider engaging incident response procedures to "
-            "determine the scope of potential compromise."
+            "Rebuild affected artifacts from trusted sources."
         ),
         "tampering": (
             "Investigate all tampering indicators and verify the "
             "integrity of modified components against the original "
             "publisher's artifacts. Re-sign or rebuild any affected "
-            "binaries from verified source code. Review the supply "
-            "chain for potential points of unauthorized modification "
-            "and implement integrity verification at each stage."
+            "binaries from verified source code."
         ),
         "hardening": (
             "Address application hardening findings by recompiling "
             "affected binaries with recommended security flags "
             "enabled, including ASLR, DEP/NX, stack canaries, and "
-            "position-independent code. Work with development teams "
-            "to update build configurations and establish hardening "
-            "requirements as part of the build process."
+            "position-independent code."
         ),
         "licenses": (
             "Review all flagged license compliance issues with your "
             "legal and compliance teams. Ensure that component "
             "licenses are compatible with your intended distribution "
-            "model. Pay particular attention to copyleft obligations "
-            "that may require source code disclosure. Consider "
-            "replacing components with incompatible licenses with "
-            "permissively-licensed alternatives."
+            "model."
         ),
     }
+
+    immediate = [upgrade_bullet]
     for f in failed:
         cat = f["category"].lower()
         if cat in rec_map:
-            bullets.append(rec_map[cat])
-
-        # Append policy-specific remediation steps from metadata
+            immediate.append(rec_map[cat])
         policy_steps = _collect_policy_steps(f.get("evaluations", []))
         if policy_steps:
-            bullets.extend(policy_steps)
+            immediate.extend(policy_steps)
 
-    bullets.append(
+    immediate.append(
         "Establish a remediation tracking process with clear "
         "ownership and timelines for each finding category. "
         "Critical and high severity items should be targeted "
         "for resolution within the shortest feasible timeframe."
     )
-    bullets.append(
+
+    long_term = [
+        "Align with the SAFE Levels model to establish security "
+        "maturity benchmarks and progressively raise the assurance "
+        "bar for software packages.",
+        "Integrate Spectra Assure SAFE assessments into the CI/CD "
+        "pipeline and the software delivery lifecycle so that "
+        "regressions are caught before deployment.",
+        "Perform periodic reassessments — including regular "
+        "vulnerability scanning, dependency audits, and dynamic "
+        "analysis — to catch newly disclosed threats.",
         "Perform a follow-up Spectra Assure assessment after "
         "remediation to confirm resolution of all findings and "
-        "establish a clean baseline for ongoing monitoring."
-    )
-    return bullets
+        "establish a clean baseline for ongoing monitoring.",
+    ]
+
+    return [
+        ("Immediate Priorities", immediate),
+        ("Long-Term Security Governance", long_term),
+    ]
 
 
 # Generic step phrases that overlap with the hardcoded recommendation prose.
