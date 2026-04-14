@@ -122,7 +122,7 @@ def _build_safe_grid(per_package: list[dict]) -> dict[str, dict[str, int]]:
     for pkg in per_package:
         for a in pkg["context"].get("assessments", []):
             cat = a.get("category", "")
-            bucket = grid.setdefault(cat, {"pass": 0, "warning": 0, "fail": 0})
+            bucket = grid.setdefault(cat, {"pass": 0, "warning": 0, "fail": 0})  # nosec B105
             status = a.get("status", "pass")
             if status not in bucket:
                 bucket[status] = 0

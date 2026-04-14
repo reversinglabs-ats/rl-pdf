@@ -262,7 +262,7 @@ def _build_rollup_dashboard(context: dict, styles: dict) -> list:
 
     # Card 1 - Verdict
     verdict_color = _status_color(verdict)
-    verdict_label = {"pass": "PASS", "warning": "WARN", "fail": "FAIL"}[verdict]
+    verdict_label = {"pass": "PASS", "warning": "WARN", "fail": "FAIL"}[verdict]  # nosec B105
     card1_subtitle = f"{passing} of {pkg_n} passing"
     card1_sub_color = RL_MUTED  # neutral, not pass/fail-colored
 
