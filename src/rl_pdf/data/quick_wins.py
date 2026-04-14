@@ -12,7 +12,7 @@ _VERSION_RANGE_RE = re.compile(r"##")
 
 def _clean_version(ver: str) -> str:
     """Strip version specifier operators (==, >=, <, ##ranges) to get a plain version."""
-    # Handle range expressions like "<2.6.0##>=2.0.0" — take the lower bound
+    # Handle range expressions like "<2.6.0##>=2.0.0" - take the lower bound
     parts = _VERSION_RANGE_RE.split(ver)
     if len(parts) > 1:
         # Pick the part with >= or == (lower bound), else first part
@@ -60,7 +60,7 @@ def build_quick_wins(all_vulns: list[dict]) -> list[dict]:
     for v in all_vulns:
         if not v.get("fixable"):
             continue
-        # Triaged CVEs are dismissed by the analyst — they should not drive
+        # Triaged CVEs are dismissed by the analyst - they should not drive
         # remediation recommendations. A component whose only fixable CVEs
         # are all triaged drops out of Quick Wins entirely.
         if v.get("triaged"):
@@ -137,11 +137,11 @@ def build_combined_quick_wins(per_package_vulns: list[tuple[str, list[dict]]]) -
 
     - ``affected_packages``: sorted list of package labels where the
       component (at this current version) appears
-    - ``impact_score``: ``unique_cve_count * len(affected_packages)`` —
+    - ``impact_score``: ``unique_cve_count * len(affected_packages)`` -
       the ranking signal that surfaces high-leverage upgrades
 
     Triaged CVEs are excluded entirely. A component whose only fixable CVEs
-    are all triaged drops out — no recommendation noise.
+    are all triaged drops out - no recommendation noise.
     """
     # Key by (component, current_version) so a true upgrade target is grouped
     # even when the same component appears in many packages.
@@ -189,7 +189,7 @@ def build_combined_quick_wins(per_package_vulns: list[tuple[str, list[dict]]]) -
         cve_count = len(entry["cve_ids"])
         affected = sorted(entry["affected_packages"])
         recommended = _best_fix_version(entry["fix_versions"])
-        # Cross-package threshold: same as single-package, plus a new signal —
+        # Cross-package threshold: same as single-package, plus a new signal -
         # affecting two or more packages is itself a quick-win opportunity.
         keep = (
             entry["max_cvss"] >= 7

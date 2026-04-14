@@ -10,13 +10,13 @@ The rl-secure CLI persists scans under a fixed directory layout:
 This module turns that layout into a list of :class:`PackageScan` records
 that the context layer can consume. It supports two scopes:
 
-- ``discover_project`` — one project directory, one or more packages.
-- ``discover_org``     — a directory of project directories.
+- ``discover_project`` - one project directory, one or more packages.
+- ``discover_org``     - a directory of project directories.
 
 Version selection is "latest" by default, picked by the mtime of
 ``report.rl.json`` (set by rl-secure when the report is written).
 Version directory names are not assumed to follow any naming
-convention — semver, dates, hashes, and free-form labels all work.
+convention - semver, dates, hashes, and free-form labels all work.
 """
 
 from __future__ import annotations
@@ -182,7 +182,7 @@ def discover_org(
 ) -> DiscoveryResult:
     """Discover scanned packages across all projects in an org store.
 
-    ``path`` is the directory that *contains* project directories — for a
+    ``path`` is the directory that *contains* project directories - for a
     standard rl-secure store this is ``<store>/.rl-secure/projects``.
 
     Raises :class:`DiscoveryError` when no projects with usable reports

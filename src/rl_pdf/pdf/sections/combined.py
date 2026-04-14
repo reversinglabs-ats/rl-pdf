@@ -3,7 +3,7 @@
 The single-report section builders in ``body.py``, ``findings.py``, and
 ``appendices.py`` operate on a single ``context`` dict and assume one
 package, one SBOM, one assessment grid. The combined renderer keeps that
-code path untouched and uses the builders below instead — they read from
+code path untouched and uses the builders below instead - they read from
 ``context["rollup"]`` and ``context["packages"]``.
 """
 
@@ -121,7 +121,7 @@ def _build_combined_cover_page(context: dict, styles: dict) -> list:
     elements.append(Spacer(1, 6))
     elements.append(
         Paragraph(
-            f"{scope_label} rollup — {package_count} package{'s' if package_count != 1 else ''}",
+            f"{scope_label} rollup: {package_count} package{'s' if package_count != 1 else ''}",
             styles["cover_subtitle"],
         )
     )
@@ -215,7 +215,7 @@ def _build_combined_executive_summary(context: dict, styles: dict) -> list:
         unscanned_note = (
             f" Note: <b>{len(unscanned)}</b> "
             f"package{'s were' if len(unscanned) != 1 else ' was'} listed in the "
-            "store but had no usable scan reports — see the Unscanned Packages "
+            "store but had no usable scan reports. See the Unscanned Packages "
             "appendix for details."
         )
 
@@ -260,17 +260,17 @@ def _build_rollup_dashboard(context: dict, styles: dict) -> list:
     passing = rollup["passing_count"]
     verdict = rollup["verdict"]
 
-    # Card 1 — Verdict
+    # Card 1 - Verdict
     verdict_color = _status_color(verdict)
     verdict_label = {"pass": "PASS", "warning": "WARN", "fail": "FAIL"}[verdict]
     card1_subtitle = f"{passing} of {pkg_n} passing"
     card1_sub_color = RL_MUTED  # neutral, not pass/fail-colored
 
-    # Card 2 — Components
+    # Card 2 - Components
     card2_value = str(stats["components"])
     card2_subtitle = f"across {pkg_n} package{'s' if pkg_n != 1 else ''}"
 
-    # Card 3 — Vulnerabilities (active vs triaged)
+    # Card 3 - Vulnerabilities (active vs triaged)
     card3_value = str(vs.get("active", vs["total"]))
     triaged_n = vs.get("triaged", 0)
     if triaged_n > 0:
@@ -286,7 +286,7 @@ def _build_rollup_dashboard(context: dict, styles: dict) -> list:
     else:
         card3_sub_color = RL_PASS
 
-    # Card 4 — Quick Wins
+    # Card 4 - Quick Wins
     qw = rollup.get("quick_wins", [])
     qw_cves = sum(e["cve_count"] for e in qw)
     card4_value = str(qw_cves)
@@ -434,12 +434,12 @@ def _build_combined_packages_reviewed(context: dict, styles: dict) -> list:
         )
 
     col_widths = [
-        FRAME_W * 0.18,
-        FRAME_W * 0.20,
-        FRAME_W * 0.14,
-        FRAME_W * 0.14,
+        FRAME_W * 0.17,
+        FRAME_W * 0.32,
+        FRAME_W * 0.11,
+        FRAME_W * 0.12,
         FRAME_W * 0.13,
-        FRAME_W * 0.21,
+        FRAME_W * 0.15,
     ]
     t = Table(rows, colWidths=col_widths, repeatRows=1)
     cmds = _data_table_style()
@@ -514,7 +514,7 @@ def _build_combined_safe_grid(context: dict, styles: dict) -> list:
 
 
 def _build_combined_quick_wins(context: dict, styles: dict) -> list:
-    """Cross-package Quick Wins table — the showcase section."""
+    """Cross-package Quick Wins table - the showcase section."""
     quick_wins = context["rollup"].get("quick_wins", [])
     if not quick_wins:
         return []
@@ -533,7 +533,7 @@ def _build_combined_quick_wins(context: dict, styles: dict) -> list:
             f"upgrade{'s' if len(quick_wins) != 1 else ''} would close a combined "
             f"<b>{total_cves}</b> known vulnerabilities across "
             f"<b>{total_pkgs}</b> package{'s' if total_pkgs != 1 else ''}. Items are "
-            "ranked by impact score (unique CVEs × packages affected) — the highest "
+            "ranked by impact score (unique CVEs × packages affected). The highest "
             "entries close the most issues with the least change. Triaged CVEs are "
             "excluded.",
             styles["body"],
@@ -562,7 +562,7 @@ def _build_combined_quick_wins(context: dict, styles: dict) -> list:
         rows.append(
             [
                 Paragraph(entry["component"], styles["table_cell"]),
-                Paragraph(entry["current_ver"] or "\u2014", styles["table_cell_small"]),
+                Paragraph(entry["current_ver"] or "N/A", styles["table_cell_small"]),
                 Paragraph(f"<b>{recommended}</b>", styles["table_cell"]),
                 Paragraph(str(entry["cve_count"]), styles["table_cell"]),
                 Paragraph(str(len(entry["affected_packages"])), styles["table_cell"]),
@@ -578,13 +578,13 @@ def _build_combined_quick_wins(context: dict, styles: dict) -> list:
         )
 
     col_widths = [
-        FRAME_W * 0.18,
-        FRAME_W * 0.10,
+        FRAME_W * 0.16,
         FRAME_W * 0.12,
+        FRAME_W * 0.13,
+        FRAME_W * 0.08,
         FRAME_W * 0.07,
-        FRAME_W * 0.07,
-        FRAME_W * 0.10,
-        FRAME_W * 0.36,
+        FRAME_W * 0.09,
+        FRAME_W * 0.35,
     ]
     t = Table(rows, colWidths=col_widths, repeatRows=1)
     cmds = _data_table_style()
@@ -675,11 +675,11 @@ def _build_combined_vuln_details(context: dict, styles: dict) -> list:
         )
 
     col_widths = [
-        FRAME_W * 0.14,
-        FRAME_W * 0.05,
-        FRAME_W * 0.04,
+        FRAME_W * 0.19,
+        FRAME_W * 0.08,
+        FRAME_W * 0.07,
+        FRAME_W * 0.27,
         FRAME_W * 0.34,
-        FRAME_W * 0.38,
         FRAME_W * 0.05,
     ]
     t = Table(rows, colWidths=col_widths, repeatRows=1)
@@ -738,7 +738,7 @@ def _build_combined_components(context: dict, styles: dict) -> list:
                 Paragraph(c.get("name", ""), styles["table_cell"]),
                 Paragraph(c.get("version", ""), styles["table_cell_small"]),
                 Paragraph(c.get("type", ""), styles["table_cell_small"]),
-                Paragraph(c.get("license", "") or "\u2014", styles["table_cell_small"]),
+                Paragraph(c.get("license", "") or "N/A", styles["table_cell_small"]),
                 Paragraph(str(c.get("seen_in", 1)), styles["table_cell"]),
             ]
         )
@@ -885,19 +885,19 @@ def _build_per_package_appendix(context: dict, styles: dict) -> list:
                 ),
                 _make_sev_badge(top_sev)
                 if active > 0
-                else Paragraph("\u2014", styles["table_cell_small"]),
+                else Paragraph("N/A", styles["table_cell_small"]),
             ]
         )
 
     col_widths = [
-        FRAME_W * 0.25,
+        FRAME_W * 0.22,
+        FRAME_W * 0.10,
+        FRAME_W * 0.13,
+        FRAME_W * 0.08,
+        FRAME_W * 0.08,
         FRAME_W * 0.11,
         FRAME_W * 0.10,
-        FRAME_W * 0.09,
-        FRAME_W * 0.09,
-        FRAME_W * 0.11,
-        FRAME_W * 0.10,
-        FRAME_W * 0.15,
+        FRAME_W * 0.18,
     ]
     t = Table(rows, colWidths=col_widths, repeatRows=1)
     cmds = _data_table_style()

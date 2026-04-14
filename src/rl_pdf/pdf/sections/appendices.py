@@ -309,7 +309,7 @@ def _build_vuln_details(context: dict, styles: dict) -> list:
         "Tri",
     ]
     header_row = [Paragraph(f"<b>{h}</b>", styles["table_header"]) for h in headers]
-    col_widths = [FRAME_W * p for p in [0.15, 0.05, 0.03, 0.40, 0.21, 0.053, 0.053, 0.053]]
+    col_widths = [FRAME_W * p for p in [0.17, 0.07, 0.06, 0.33, 0.20, 0.057, 0.057, 0.057]]
     rows = [header_row]
 
     for v in top:
@@ -458,14 +458,14 @@ def _build_components(context: dict, styles: dict) -> list:
     comp_rows = [[Paragraph(f"<b>{h}</b>", styles["table_header"]) for h in comp_headers]]
 
     for c in context["top_components"]:
-        purl_cpe = c["purl"] or c["cpe"] or "\u2014"
+        purl_cpe = c["purl"] or c["cpe"] or "N/A"
         comp_rows.append(
             [
                 Paragraph(c["name"], styles["table_cell_small"]),
                 Paragraph(c["type"], styles["table_cell_small"]),
                 Paragraph(c["version"], styles["table_cell_mono"]),
                 Paragraph(purl_cpe, styles["mono_small"]),
-                Paragraph(c["license"] or "\u2014", styles["table_cell_small"]),
+                Paragraph(c["license"] or "N/A", styles["table_cell_small"]),
                 _make_status_badge(c["quality_status"], styles),
             ]
         )
@@ -508,10 +508,10 @@ def _build_dependencies(context: dict, styles: dict) -> list:
             [
                 Paragraph(d["product"], styles["table_cell_small"]),
                 Paragraph(d["version"], styles["table_cell_mono"]),
-                Paragraph(d["purl"] or "\u2014", styles["mono_small"]),
-                Paragraph(d["license"] or "\u2014", styles["table_cell_small"]),
+                Paragraph(d["purl"] or "N/A", styles["mono_small"]),
+                Paragraph(d["license"] or "N/A", styles["table_cell_small"]),
                 Paragraph(
-                    d["publisher"] or "\u2014",
+                    d["publisher"] or "N/A",
                     styles["table_cell_small"],
                 ),
             ]

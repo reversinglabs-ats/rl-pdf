@@ -24,7 +24,6 @@ from .sections.appendices import (
     _build_vuln_details,
 )
 from .sections.body import (
-    _build_applications_reviewed,
     _build_conclusions_section,
     _build_executive_summary,
     _build_quick_wins_section,
@@ -50,7 +49,6 @@ from .template import SpectraAssureDocTemplate, _page_cover, _page_footer
 
 DEFAULT_SECTIONS = {
     "executive_summary": True,
-    "apps_reviewed": True,
     "findings": True,
     "recommendations": True,
     "quick_wins": True,
@@ -92,8 +90,8 @@ def render_pdf(
         rightMargin=MARGIN_RIGHT,
         topMargin=MARGIN_TOP,
         bottomMargin=MARGIN_BOTTOM,
-        title=(f"Spectra Assure Report — {context['package_name']}"),
-        author="ReversingLabs — Spectra Assure",
+        title=(f"Spectra Assure Report for {context['package_name']}"),
+        author="ReversingLabs Spectra Assure",
     )
 
     frame = Frame(
@@ -126,24 +124,17 @@ def render_pdf(
     # Build story
     story = []
 
-    # Cover Page (structural — always included)
+    # Cover Page (structural - always included)
     story.extend(_build_cover_page(context, styles))
     story.append(NextPageTemplate("content"))
     story.append(PageBreak())
 
-    # Table of Contents (structural — always included)
+    # Table of Contents (structural - always included)
     story.extend(_build_toc(styles))
     story.append(PageBreak())
 
-    # --- Flow group 1: Executive Summary + Applications Reviewed ---
-    _fg1 = []
     if sec["executive_summary"]:
-        _fg1.append("executive_summary")
         story.extend(_build_executive_summary(context, styles, sec))
-    if sec["apps_reviewed"]:
-        _fg1.append("apps_reviewed")
-        story.extend(_build_applications_reviewed(context, styles))
-    if _fg1:
         story.append(PageBreak())
 
     # Findings (standalone page break)
@@ -193,7 +184,7 @@ def render_pdf(
         story.extend(_build_licenses(context, styles))
         story.append(PageBreak())
 
-    # Back Cover (structural — always included)
+    # Back Cover (structural - always included)
     story.append(NextPageTemplate("cover"))
     story.extend(_build_back_cover(context, styles))
 
@@ -234,7 +225,7 @@ def _render_combined_pdf(
     sec = {**COMBINED_DEFAULT_SECTIONS, **(sections or {})}
     styles = _get_styles()
 
-    title = f"Combined Spectra Assure Report — {context['scope_name']}"
+    title = f"Combined Spectra Assure Report for {context['scope_name']}"
     doc = SpectraAssureDocTemplate(
         output_path,
         pagesize=A4,
@@ -243,7 +234,7 @@ def _render_combined_pdf(
         topMargin=MARGIN_TOP,
         bottomMargin=MARGIN_BOTTOM,
         title=title,
-        author="ReversingLabs — Spectra Assure",
+        author="ReversingLabs - Spectra Assure",
     )
 
     frame = Frame(
@@ -323,7 +314,7 @@ def _render_combined_pdf(
             story.extend(unscanned_elements)
             story.append(PageBreak())
 
-    # Back cover — combined reports use the same back cover, but it reads
+    # Back cover - combined reports use the same back cover, but it reads
     # tool_version from the context. The combined context doesn't carry one,
     # so synthesize a minimal compatible shim before the call.
     back_ctx = {"tool_version": _first_tool_version(context)}

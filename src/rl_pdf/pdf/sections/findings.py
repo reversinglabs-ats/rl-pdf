@@ -466,7 +466,7 @@ def _build_findings(context: dict, styles: dict) -> list:
                 heading_para = Paragraph(
                     f'<font face="Helvetica-Bold" size="10">'
                     f"{pid}</font>"
-                    f'<font face="Helvetica" size="10"> \u2014 {label}</font>',
+                    f'<font face="Helvetica" size="10">: {label}</font>',
                     styles["body"],
                 )
                 heading_bar = Table(
@@ -497,7 +497,7 @@ def _build_findings(context: dict, styles: dict) -> list:
 
                 # Evaluation table with header + data row
                 p_val = ev.get("priority")
-                p_str = f"P{p_val}" if p_val is not None else "\u2014"
+                p_str = f"P{p_val}" if p_val is not None else "N/A"
                 ev_count = ev.get("count", 0)
                 header_row = [
                     Paragraph("<b>Policy ID</b>", styles["table_header"]),
@@ -726,7 +726,7 @@ def _build_component_impact_table(context: dict, styles: dict) -> list:
                 f"<b>{recommended}</b> is recommended."
             )
         elif any(v.get("fixable") for v in vulns):
-            parts.append("Fixes are available — upgrade to the latest patched version.")
+            parts.append("Fixes are available. Upgrade to the latest patched version.")
         else:
             parts.append(
                 "No fix is currently available. Monitor for patches and "

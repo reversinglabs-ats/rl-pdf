@@ -144,7 +144,7 @@ def _extract_vuln_stats(stats: dict, merged_vulns: list[dict] | None = None) -> 
                 triaged_count += 1
                 continue
             active_by_sev[v.get("severity", "info")] += 1
-        # Recompute active totals from the merged list — authoritative
+        # Recompute active totals from the merged list - authoritative
         out["triaged"] = triaged_count
         out["active"] = sum(active_by_sev.values())
         out["active_critical"] = active_by_sev.get("critical", 0)

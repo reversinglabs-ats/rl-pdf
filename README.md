@@ -54,7 +54,7 @@ rl-pdf --scope org --path .rl-secure/projects --org-name ATS
 | `--output`   | No       | `report.pdf` | Output PDF file path                     |
 | `--sections` | No       | all          | Comma-separated single-mode section keys |
 
-Single-mode sections: `executive_summary`, `apps_reviewed`, `findings`, `recommendations`, `quick_wins`, `conclusions`, `appendix_safe`, `appendix_method`, `appendix_vulns`, `appendix_components`, `appendix_deps`, `appendix_licenses`.
+Single-mode sections: `executive_summary`, `findings`, `recommendations`, `quick_wins`, `conclusions`, `appendix_safe`, `appendix_method`, `appendix_vulns`, `appendix_components`, `appendix_deps`, `appendix_licenses`.
 
 ### Combined-mode options
 
@@ -115,7 +115,6 @@ A CVE flagged as `TRIAGED` in `report.rl.json` (typically `vulnerable-code-absen
 | **Cover Page** | Full-page cover with RL branding, title, package name, date |
 | **Table of Contents** | Auto-generated page references |
 | **Executive Summary** | Template-driven prose (adapts to pass/fail/warning) + 4 stat cards. Calls out triaged CVEs separately when present. |
-| **Applications Reviewed** | Product/version/platform table |
 | **Findings** | SAFE Assessment grid, per-category subsections (Licenses, Secrets, Vulnerabilities, Hardening, Tampering, Malware) with prose, evaluation tables, and remediation steps |
 | **Recommendations** | Conditional bullets with policy-specific remediation steps |
 | **Quick Wins** | High-impact component updates that fix multiple CVEs (conditional; triaged CVEs excluded) |

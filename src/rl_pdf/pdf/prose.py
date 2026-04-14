@@ -21,7 +21,7 @@ def _best_fix_ver(versions: list[str]) -> str:
 def _top_offenders_text(context: dict, max_items: int = 3) -> str:
     """Build a prose fragment naming the top problematic components.
 
-    Pulls from ``quick_wins`` (preferred — already filtered, prioritised) or
+    Pulls from ``quick_wins`` (preferred - already filtered, prioritised) or
     falls back to grouping ``all_vulns`` by product_name. Returns an empty
     string when there is nothing actionable to surface.
 
@@ -540,9 +540,9 @@ def _generate_recommendations(
     sub-section in the Recommendations page; bullets are the items under it.
 
     Two tiers when findings exist:
-    - **Immediate Priorities** — per-category remediation naming specific
+    - **Immediate Priorities**: per-category remediation naming specific
       components when possible (data-driven from quick_wins / all_vulns).
-    - **Long-Term Security Governance** — general posture hardening.
+    - **Long-Term Security Governance**: general posture hardening.
 
     When there are no failures, a single "Ongoing Security Practices" section
     is returned instead.
@@ -561,8 +561,8 @@ def _generate_recommendations(
                     "Monitor all third-party dependencies for newly disclosed "
                     "vulnerabilities using automated tooling and update "
                     "promptly when patches become available.",
-                    "Perform periodic reassessments — ideally as part of the "
-                    "CI/CD pipeline — to ensure security posture is maintained "
+                    "Perform periodic reassessments, ideally as part of the "
+                    "CI/CD pipeline, to ensure security posture is maintained "
                     "as the software evolves and new threats emerge.",
                     "Keep all third-party libraries and transitive dependencies "
                     "up to date with the latest stable releases, prioritizing "
@@ -592,7 +592,7 @@ def _generate_recommendations(
             lib_list = ", ".join(f"<b>{n}</b>" for n in lib_names[:-1])
             lib_list += f", and <b>{lib_names[-1]}</b>"
         upgrade_bullet = (
-            f"Upgrade vulnerable third-party libraries — the following "
+            f"Upgrade vulnerable third-party libraries. The following "
             f"should be updated to their latest secure versions: {lib_list}. "
             f"See the Quick Wins section for recommended target versions."
         )
@@ -609,7 +609,7 @@ def _generate_recommendations(
             "critical and high severity findings first. "
             + (
                 f"Of the <b>{vs['total']}</b> vulnerabilities found, "
-                f"<b>{vs['fixable']}</b> have known fixes available — "
+                f"<b>{vs['fixable']}</b> have known fixes available. "
                 "these should be addressed immediately. "
                 if vs.get("fixable", 0) > 0
                 else ""
@@ -628,7 +628,7 @@ def _generate_recommendations(
         ),
         "malware": (
             "Investigate and remove all malware indicators "
-            "immediately — this is the highest priority finding. "
+            "immediately. This is the highest priority finding. "
             "Quarantine affected components and verify the "
             "integrity of the software supply chain end-to-end. "
             "Rebuild affected artifacts from trusted sources."
@@ -676,9 +676,9 @@ def _generate_recommendations(
         "Integrate Spectra Assure SAFE assessments into the CI/CD "
         "pipeline and the software delivery lifecycle so that "
         "regressions are caught before deployment.",
-        "Perform periodic reassessments — including regular "
+        "Perform periodic reassessments, including regular "
         "vulnerability scanning, dependency audits, and dynamic "
-        "analysis — to catch newly disclosed threats.",
+        "analysis, to catch newly disclosed threats.",
         "Perform a follow-up Spectra Assure assessment after "
         "remediation to confirm resolution of all findings and "
         "establish a clean baseline for ongoing monitoring.",
@@ -762,15 +762,15 @@ def _generate_conclusions(context: dict, sections: dict | None = None) -> str:
             + " assurance coverage."
         )
 
-    # All categories passed — clean bill of health
+    # All categories passed - clean bill of health
     if not failed and not warned:
         return (
             f"Based on the comprehensive analysis performed, "
             f"<b>{pkg}</b> meets the requirements for a secure "
             "software package. All <b>"
-            f"{len(assessments)}</b> assessed categories — "
+            f"{len(assessments)}</b> assessed categories spanning "
             "including licenses, secrets, vulnerabilities, "
-            "hardening, tampering, and malware — passed evaluation "
+            "hardening, tampering, and malware, passed evaluation "
             "with no actionable findings. The package demonstrates "
             "adherence to security best practices across its "
             f"<b>{st['components']}</b> components and "
@@ -780,7 +780,7 @@ def _generate_conclusions(context: dict, sections: dict | None = None) -> str:
             "The package is considered suitable for deployment in "
             "accordance with organizational security policies. "
             "To maintain this posture, it is recommended that "
-            "periodic reassessments be conducted — particularly "
+            "periodic reassessments be conducted, particularly "
             "after dependency updates or significant code changes. "
             "Integrating SAFE assessments into the CI/CD pipeline "
             "will help ensure that the security posture is "
@@ -816,8 +816,8 @@ def _generate_conclusions(context: dict, sections: dict | None = None) -> str:
             "The identified observations are informational in "
             "nature and should be addressed as part of ongoing "
             "security hygiene. Periodic reassessments are "
-            "recommended — particularly after dependency updates "
-            "or significant code changes — to ensure that the "
+            "recommended, particularly after dependency updates "
+            "or significant code changes, to ensure that the "
             "security posture is continuously maintained."
         )
 
@@ -849,7 +849,7 @@ def _generate_conclusions(context: dict, sections: dict | None = None) -> str:
         "The identified findings should be addressed before "
         "the package is approved for production deployment. "
         "The severity and nature of the findings should guide "
-        "remediation prioritization — critical and high severity "
+        "remediation prioritization: critical and high severity "
         f"items warrant the most urgent attention."
         f"{warn_note}{pass_note}"
         "<br/><br/>"

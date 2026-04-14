@@ -103,7 +103,7 @@ Examples:
         default=None,
         help=(
             "Comma-separated list of sections to include (default: all). "
-            "Valid keys depend on mode — see DEFAULT_SECTIONS / "
+            "Valid keys depend on mode - see DEFAULT_SECTIONS / "
             "COMBINED_DEFAULT_SECTIONS in pdf/renderer.py."
         ),
     )
