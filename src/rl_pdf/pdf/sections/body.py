@@ -52,7 +52,7 @@ def _build_dashboard_cards(context: dict, styles: dict) -> list:
     else:
         card1_icon = "\u2717"
         card1_icon_color = RL_FAIL
-        card1_subtitle = "Issues detected — review required"
+        card1_subtitle = "Issues detected, review required"
         card1_sub_color = RL_FAIL
 
     issues_total = q["issues"]["total"] + q["metrics"]["total"]
@@ -209,74 +209,8 @@ def _build_executive_summary(context: dict, styles: dict, sections: dict | None 
     return elements
 
 
-def _build_applications_reviewed(context: dict, styles: dict) -> list:
-    """Applications Reviewed: intro prose + simple table."""
-    elements = []
-    elements.append(
-        TocEntry(
-            "Applications Reviewed",
-            styles["toc_h1"],
-            toc_level=0,
-        )
-    )
-    elements.append(Spacer(1, 8))
-
-    st = context["stats"]
-    elements.append(
-        Paragraph(
-            "The following application was submitted for Spectra Assure "
-            "assessment. The analysis encompassed recursive "
-            f"extraction and examination of <b>{st['extracted']}</b> "
-            f"artifacts, identification of <b>{st['components']}</b> "
-            f"software components, and mapping of "
-            f"<b>{st['dependencies']}</b> dependencies. "
-            "Each component was evaluated across all applicable SAFE "
-            "assessment categories to produce the findings detailed "
-            "in this report.",
-            styles["body"],
-        )
-    )
-    elements.append(Spacer(1, 12))
-
-    # Build platform string
-    platform_parts = []
-    if context["file_format"]:
-        platform_parts.append(context["file_format"])
-    if context["file_type"]:
-        platform_parts.append(context["file_type"])
-    platform = " / ".join(platform_parts) if platform_parts else "N/A"
-
-    headers = [
-        Paragraph("<b>Product</b>", styles["table_header"]),
-        Paragraph("<b>Version</b>", styles["table_header"]),
-        Paragraph("<b>Platform</b>", styles["table_header"]),
-        Paragraph("<b>Size</b>", styles["table_header"]),
-    ]
-    data_row = [
-        Paragraph(context["package_name"], styles["table_cell"]),
-        Paragraph(
-            context.get("file_name", "N/A") or "N/A",
-            styles["table_cell"],
-        ),
-        Paragraph(platform, styles["table_cell"]),
-        Paragraph(
-            context.get("file_size_human", "N/A") or "N/A",
-            styles["table_cell"],
-        ),
-    ]
-
-    t = Table(
-        [headers, data_row],
-        colWidths=[FRAME_W * 0.30, FRAME_W * 0.28, FRAME_W * 0.27, FRAME_W * 0.15],
-    )
-    cmds = _data_table_style()
-    t.setStyle(TableStyle(cmds))
-    elements.append(t)
-    return elements
-
-
 def _build_recommendations_section(context: dict, styles: dict) -> list:
-    """Recommendations section with conditional bullets."""
+    """Recommendations section with Immediate / Long-Term sub-headings."""
     elements = []
     elements.append(
         TocEntry(
@@ -287,15 +221,19 @@ def _build_recommendations_section(context: dict, styles: dict) -> list:
     )
     elements.append(Spacer(1, 8))
 
-    bullets = _generate_recommendations(context)
-    for bullet in bullets:
-        elements.append(
-            Paragraph(
-                f"\u2022 &nbsp; {bullet}",
-                styles["body"],
+    sections = _generate_recommendations(context)
+    for i, (heading, bullets) in enumerate(sections):
+        if i > 0:
+            elements.append(Spacer(1, 8))
+        elements.append(Paragraph(f"<b>{heading}</b>", styles["h3"]))
+        for j, bullet in enumerate(bullets, 1):
+            elements.append(
+                Paragraph(
+                    f"<b>{j}.</b> &nbsp; {bullet}",
+                    styles["body"],
+                )
             )
-        )
-        elements.append(Spacer(1, 4))
+            elements.append(Spacer(1, 4))
     return elements
 
 
@@ -351,7 +289,7 @@ def _build_quick_wins_section(context: dict, styles: dict) -> list:
             flags.append("MALWARE")
         if entry["exploit"]:
             flags.append("EXPLOIT")
-        flags_str = ", ".join(flags) if flags else "\u2014"
+        flags_str = ", ".join(flags) if flags else "N/A"
 
         # CVSS severity color
         cvss = entry["max_cvss"]
@@ -363,7 +301,7 @@ def _build_quick_wins_section(context: dict, styles: dict) -> list:
         rows.append(
             [
                 Paragraph(entry["component"], styles["table_cell"]),
-                Paragraph(entry["current_ver"] or "\u2014", styles["table_cell_small"]),
+                Paragraph(entry["current_ver"] or "N/A", styles["table_cell_small"]),
                 Paragraph(f"<b>{rec_display}</b>", styles["table_cell"]),
                 Paragraph(str(entry["cve_count"]), styles["table_cell"]),
                 Paragraph(

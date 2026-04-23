@@ -147,3 +147,65 @@ class TestMergeVulnerabilities:
         }
         result = merge_vulnerabilities({}, csv_cves)
         assert result[0]["products"] == ["curl@7.80", "zlib@1.2"]
+
+    def test_json_triaged_flag_fused(self):
+        # CSV says not triaged, JSON exploit list contains TRIAGED → triaged.
+        json_vulns = {
+            "CVE-A": {
+                "exploit": ["EXISTS", "FIXABLE", "TRIAGED"],
+                "audit": {
+                    "author": "Spectra Assure",
+                    "reason": "vulnerable-code-absent",
+                    "timestamp": "2025-01-01T12:00:00+00:00",
+                },
+            },
+        }
+        csv_cves = {
+            "CVE-A": {
+                "cvss_score": 7.5,
+                "products": set(),
+                "product_name": "pkg",
+                "triaged": False,
+            },
+        }
+        result = merge_vulnerabilities(json_vulns, csv_cves)
+        assert result[0]["triaged"] is True
+        assert result[0]["triage_author"] == "Spectra Assure"
+        assert result[0]["triage_reason"] == "vulnerable-code-absent"
+        assert result[0]["triage_timestamp"] == "2025-01-01T12:00:00+00:00"
+
+    def test_csv_triaged_flag_alone_still_triaged(self):
+        csv_cves = {
+            "CVE-A": {
+                "cvss_score": 7.5,
+                "products": set(),
+                "product_name": "pkg",
+                "triaged": True,
+            },
+        }
+        result = merge_vulnerabilities({}, csv_cves)
+        assert result[0]["triaged"] is True
+        # No JSON audit block → triage_* fields are empty but present.
+        assert result[0]["triage_reason"] == ""
+
+    def test_active_cves_sort_above_triaged(self):
+        # A high-CVSS triaged CVE must sort below a lower-CVSS active one,
+        # so capped views (top_vulns) surface actionable items first.
+        json_vulns = {
+            "CVE-TRIAGED-HIGH": {"exploit": ["TRIAGED"]},
+        }
+        csv_cves = {
+            "CVE-TRIAGED-HIGH": {
+                "cvss_score": 9.5,
+                "products": set(),
+                "product_name": "pkg",
+            },
+            "CVE-ACTIVE-LOW": {
+                "cvss_score": 4.0,
+                "products": set(),
+                "product_name": "pkg",
+            },
+        }
+        result = merge_vulnerabilities(json_vulns, csv_cves)
+        assert result[0]["id"] == "CVE-ACTIVE-LOW"
+        assert result[1]["id"] == "CVE-TRIAGED-HIGH"

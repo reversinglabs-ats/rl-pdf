@@ -26,7 +26,7 @@ def load_all_policies(metadata_dir: Path = METADATA_DIR) -> dict[str, dict]:
     catalogue_path = metadata_dir / "catalogue.json"
     if not catalogue_path.is_file():
         print(
-            "Warning: metadata/data/catalogue.json not found — metadata enrichment disabled.",
+            "Warning: metadata/data/catalogue.json not found - metadata enrichment disabled.",
             file=sys.stderr,
         )
         return {}

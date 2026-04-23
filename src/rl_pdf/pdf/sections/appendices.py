@@ -78,29 +78,55 @@ def _build_appendix_safe_levels(styles: dict) -> list:
     rows = [headers]
     levels = [
         (
-            "Level 5",
-            "Comprehensive assurance across all dimensions",
-            "Full SDLC integration, continuous monitoring, supply chain validation",
-        ),
-        (
-            "Level 4",
-            "Advanced analysis with threat intelligence",
-            "Threat intelligence correlation, behavioral analysis, exploit validation",
-        ),
-        (
-            "Level 3",
-            "Moderate analysis with vulnerability management",
-            "Known vulnerability detection, dependency analysis, license compliance",
+            "Level 1",
+            "No malware detected\n"
+            "No restricted behaviors\n"
+            "No restricted networking\n"
+            "No restricted licenses\n"
+            "No tampered signatures\n"
+            "No unprotected keys\n"
+            "No source code leaks",
+            "Foundational hygiene: secure libraries, basic coding standards, "
+            "eliminating known vulnerabilities in dependencies.",
         ),
         (
             "Level 2",
-            "Basic analysis with surface-level checks",
-            "Surface-level checks, file identification, basic metadata extraction",
+            "No CVE patching mandates\n"
+            "No suspicious components\n"
+            "No riskware applications\n"
+            "No code signing abuses\n"
+            "No private key leaks",
+            "Static code analysis, misconfiguration checks, appropriate "
+            "use of permissions, moderate third-party component risks.",
         ),
         (
-            "Level 1",
-            "Minimal analysis for identification",
-            "File identification, format detection, basic hash computation",
+            "Level 3",
+            "No malware-exploited CVEs\n"
+            "No license restrictions\n"
+            "No unsafe loading practices\n"
+            "No signature coverage gaps\n"
+            "No embedded private keys",
+            "Secure coding enforcement, comprehensive vulnerability scans, "
+            "compliance with recognized standards (OWASP, NIST).",
+        ),
+        (
+            "Level 4",
+            "No actively exploited CVEs\n"
+            "No code loading abuses\n"
+            "No revoked code signatures\n"
+            "No deprecated code signing\n"
+            "No package integrity errors",
+            "Runtime behavior testing, memory safety checks, dynamic "
+            "analysis tools simulating real-world attack scenarios.",
+        ),
+        (
+            "Level 5",
+            "No critical severity CVEs\n"
+            "No patent restrictions\n"
+            "No executable code packers\n"
+            "No self-modifying executables",
+            "Automated penetration testing, threat modeling, zero-trust "
+            "principles, alignment with ISO/IEC 27001.",
         ),
     ]
     for level, goals, focus in levels:
@@ -283,7 +309,7 @@ def _build_vuln_details(context: dict, styles: dict) -> list:
         "Tri",
     ]
     header_row = [Paragraph(f"<b>{h}</b>", styles["table_header"]) for h in headers]
-    col_widths = [FRAME_W * p for p in [0.15, 0.05, 0.03, 0.40, 0.21, 0.053, 0.053, 0.053]]
+    col_widths = [FRAME_W * p for p in [0.17, 0.07, 0.06, 0.33, 0.20, 0.057, 0.057, 0.057]]
     rows = [header_row]
 
     for v in top:
@@ -339,13 +365,14 @@ def _build_vuln_details(context: dict, styles: dict) -> list:
                     ),
                 ),
                 Paragraph(
-                    tri,
+                    f'<font face="Helvetica" '
+                    f'color="{(RL_MUTED if v["triaged"] else RL_DARK).hexval()}">'
+                    f"<b>{tri}</b></font>",
                     ParagraphStyle(
                         "f3",
                         fontName="Helvetica",
                         fontSize=7,
                         alignment=TA_CENTER,
-                        textColor=RL_DARK,
                     ),
                 ),
             ]
@@ -431,14 +458,14 @@ def _build_components(context: dict, styles: dict) -> list:
     comp_rows = [[Paragraph(f"<b>{h}</b>", styles["table_header"]) for h in comp_headers]]
 
     for c in context["top_components"]:
-        purl_cpe = c["purl"] or c["cpe"] or "\u2014"
+        purl_cpe = c["purl"] or c["cpe"] or "N/A"
         comp_rows.append(
             [
                 Paragraph(c["name"], styles["table_cell_small"]),
                 Paragraph(c["type"], styles["table_cell_small"]),
                 Paragraph(c["version"], styles["table_cell_mono"]),
                 Paragraph(purl_cpe, styles["mono_small"]),
-                Paragraph(c["license"] or "\u2014", styles["table_cell_small"]),
+                Paragraph(c["license"] or "N/A", styles["table_cell_small"]),
                 _make_status_badge(c["quality_status"], styles),
             ]
         )
@@ -481,10 +508,10 @@ def _build_dependencies(context: dict, styles: dict) -> list:
             [
                 Paragraph(d["product"], styles["table_cell_small"]),
                 Paragraph(d["version"], styles["table_cell_mono"]),
-                Paragraph(d["purl"] or "\u2014", styles["mono_small"]),
-                Paragraph(d["license"] or "\u2014", styles["table_cell_small"]),
+                Paragraph(d["purl"] or "N/A", styles["mono_small"]),
+                Paragraph(d["license"] or "N/A", styles["table_cell_small"]),
                 Paragraph(
-                    d["publisher"] or "\u2014",
+                    d["publisher"] or "N/A",
                     styles["table_cell_small"],
                 ),
             ]

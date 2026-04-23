@@ -466,7 +466,7 @@ def _build_findings(context: dict, styles: dict) -> list:
                 heading_para = Paragraph(
                     f'<font face="Helvetica-Bold" size="10">'
                     f"{pid}</font>"
-                    f'<font face="Helvetica" size="10"> \u2014 {label}</font>',
+                    f'<font face="Helvetica" size="10">: {label}</font>',
                     styles["body"],
                 )
                 heading_bar = Table(
@@ -497,7 +497,7 @@ def _build_findings(context: dict, styles: dict) -> list:
 
                 # Evaluation table with header + data row
                 p_val = ev.get("priority")
-                p_str = f"P{p_val}" if p_val is not None else "\u2014"
+                p_str = f"P{p_val}" if p_val is not None else "N/A"
                 ev_count = ev.get("count", 0)
                 header_row = [
                     Paragraph("<b>Policy ID</b>", styles["table_header"]),
@@ -625,5 +625,144 @@ def _build_findings(context: dict, styles: dict) -> list:
                 elements.append(Paragraph(vuln_summary, styles["body"]))
                 elements.append(Spacer(1, 8))
             elements.extend(_build_vuln_visuals(context, styles))
+            elements.extend(_build_component_impact_table(context, styles))
 
+    return elements
+
+
+def _build_component_impact_table(context: dict, styles: dict) -> list:
+    """Component-level vulnerability narrative table.
+
+    Groups active (non-triaged) vulnerabilities by ``product_name``, and for
+    each component generates a concise analysis blurb covering: what it is,
+    how many CVEs affect it, the max severity, and the recommended upgrade
+    path. Capped at 10 components to keep the section digestible.
+
+    Edge cases handled:
+    - No ``all_vulns`` key → returns empty.
+    - All vulns triaged → returns empty.
+    - Component has no ``resolved_ver`` → prose says "no fix available".
+    - Only one CVE per component → singular grammar.
+    - Summary text missing → falls back to generic description.
+    """
+    all_vulns = context.get("all_vulns", [])
+    active = [v for v in all_vulns if not v.get("triaged") and v.get("product_name")]
+    if not active:
+        return []
+
+    # Group by component name
+    by_component: dict[str, list[dict]] = {}
+    for v in active:
+        by_component.setdefault(v["product_name"], []).append(v)
+
+    # Sort by max CVSS desc, then by CVE count desc
+    ranked = sorted(
+        by_component.items(),
+        key=lambda t: (max(v["cvss_score"] for v in t[1]), len(t[1])),
+        reverse=True,
+    )[:10]
+
+    if not ranked:
+        return []
+
+    elements: list = []
+    elements.append(Spacer(1, 12))
+    elements.append(
+        Paragraph(
+            "<b>Component Impact Analysis</b>",
+            styles["h3"],
+        )
+    )
+    elements.append(
+        Paragraph(
+            "The following components have the most significant vulnerability "
+            "exposure. Each entry summarises the risk and the recommended "
+            "remediation path.",
+            styles["body"],
+        )
+    )
+    elements.append(Spacer(1, 8))
+
+    headers = [Paragraph(f"<b>{h}</b>", styles["table_header"]) for h in ["Component", "Analysis"]]
+    rows = [headers]
+
+    for comp_name, vulns in ranked:
+        n = len(vulns)
+        max_cvss = max(v["cvss_score"] for v in vulns)
+        max_sev = max(
+            (v["severity"] for v in vulns),
+            key=lambda s: {"critical": 4, "high": 3, "medium": 2, "low": 1}.get(s, 0),
+        )
+        # Get the best fix version for this component (highest resolved_ver)
+        fix_versions = [
+            v["resolved_ver"] for v in vulns if v.get("resolved_ver") and v.get("fixable")
+        ]
+        # Current version from the first vuln
+        current = vulns[0].get("product_ver", "")
+
+        # Representative summary: pick the highest-CVSS CVE's summary
+        best_vuln = max(vulns, key=lambda v: v["cvss_score"])
+        summary_text = best_vuln.get("summary", "")
+
+        # Build analysis prose
+        parts = []
+        ver_note = f" (version {current})" if current else ""
+        parts.append(
+            f"The <b>{comp_name}</b>{ver_note} dependency has been identified "
+            f"with <b>{n}</b> "
+            f"{'vulnerabilities' if n != 1 else 'vulnerability'}"
+            f" (max CVSS: <b>{max_cvss:.1f}</b>, {max_sev} severity)."
+        )
+        if summary_text:
+            # Use the top CVE summary as a representative risk description
+            clipped = summary_text[:200] + ("..." if len(summary_text) > 200 else "")
+            parts.append(clipped)
+        if fix_versions:
+            from ..prose import _best_fix_ver
+
+            recommended = _best_fix_ver(fix_versions)
+            parts.append(
+                f"To mitigate these security risks, upgrading to version "
+                f"<b>{recommended}</b> is recommended."
+            )
+        elif any(v.get("fixable") for v in vulns):
+            parts.append("Fixes are available. Upgrade to the latest patched version.")
+        else:
+            parts.append(
+                "No fix is currently available. Monitor for patches and "
+                "consider compensating controls."
+            )
+
+        analysis = " ".join(parts)
+        rows.append(
+            [
+                Paragraph(
+                    f"<b>{comp_name}</b>",
+                    ParagraphStyle(
+                        "comp_name",
+                        fontName="Helvetica-Bold",
+                        fontSize=8,
+                        leading=10,
+                        textColor=RL_DARK,
+                    ),
+                ),
+                Paragraph(
+                    analysis,
+                    ParagraphStyle(
+                        "comp_analysis",
+                        fontName="Helvetica",
+                        fontSize=7.5,
+                        leading=10,
+                        textColor=RL_DARK,
+                    ),
+                ),
+            ]
+        )
+
+    col_widths = [FRAME_W * 0.18, FRAME_W * 0.82]
+    t = Table(rows, colWidths=col_widths, repeatRows=1)
+    cmds = _data_table_style()
+    _add_alt_row_shading(cmds, len(rows))
+    t.setStyle(TableStyle(cmds))
+    elements.append(t)
     return elements

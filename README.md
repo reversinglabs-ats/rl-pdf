@@ -29,66 +29,120 @@ No system-level dependencies required — ReportLab is pure Python.
 
 ## Usage
 
+rl-pdf has two modes:
+
+- **Single mode** — point at one `report.rl.json` + `report.cve.csv` pair. Default behavior.
+- **Combined mode** — point at an rl-secure project store (single project or whole org) and produce a multi-package rollup PDF with cross-package Quick Wins.
+
 ```bash
-# Via CLI entry point (after pip install)
+# Single package
 rl-pdf --rl-json report.rl.json --cve-csv report.cve.csv
 
-# Via module
-python -m rl_pdf --rl-json report.rl.json --cve-csv report.cve.csv
+# All packages in one project
+rl-pdf --scope project --path .rl-secure/projects/concerto
+
+# Whole org store
+rl-pdf --scope org --path .rl-secure/projects --org-name ATS
 ```
 
-### Options
+### Single-mode options
 
 | Flag         | Required | Default      | Description                              |
 |--------------|----------|--------------|------------------------------------------|
 | `--rl-json`  | Yes      | —            | Path to `report.rl.json` from Spectra Assure CLI |
 | `--cve-csv`  | Yes      | —            | Path to `report.cve.csv` from Spectra Assure CLI |
 | `--output`   | No       | `report.pdf` | Output PDF file path                     |
-| `--sections` | No       | all          | Comma-separated list of sections to include |
+| `--sections` | No       | all          | Comma-separated single-mode section keys |
 
-Available sections for `--sections`:
+Single-mode sections: `executive_summary`, `findings`, `recommendations`, `quick_wins`, `conclusions`, `appendix_safe`, `appendix_method`, `appendix_vulns`, `appendix_components`, `appendix_deps`, `appendix_licenses`.
 
-`executive_summary`, `apps_reviewed`, `findings`, `recommendations`, `quick_wins`, `conclusions`, `appendix_safe`, `appendix_method`, `appendix_vulns`, `appendix_components`, `appendix_deps`, `appendix_licenses`
+### Combined-mode options
 
-By default, all sections are included. To generate a report with only specific sections:
+| Flag                | Required | Default                                  | Description |
+|---------------------|----------|------------------------------------------|-------------|
+| `--scope`           | Yes      | —                                        | `project` or `org` |
+| `--path`            | Yes      | —                                        | Root directory matching the chosen scope |
+| `--org-name`        | No       | `Organization`                           | Display name for the org (`--scope org` only) |
+| `--include-project` | No       | —                                        | Comma-separated project names to include (`--scope org` only) |
+| `--exclude-project` | No       | —                                        | Comma-separated project names to exclude (`--scope org` only) |
+| `--include-package` | No       | —                                        | Comma-separated package names to include |
+| `--exclude-package` | No       | —                                        | Comma-separated package names to exclude |
+| `--version`         | No       | latest by `report.rl.json` mtime         | Pin a specific version dir (`--scope project` only) |
+| `--output`          | No       | `<scope-name>_combined_<YYYY-MM-DD>.pdf` | Output PDF file path |
+| `--sections`        | No       | all                                      | Comma-separated combined-mode section keys |
 
-```bash
-rl-pdf --rl-json report.rl.json --cve-csv report.cve.csv --sections findings,appendix_vulns
-```
+Combined-mode sections: `executive_summary`, `packages_reviewed`, `safe_grid`, `quick_wins`, `appendix_safe`, `appendix_method`, `appendix_vulns`, `appendix_components`, `appendix_licenses`, `appendix_per_package`, `appendix_unscanned`.
+
+The two modes are mutually exclusive — mixing single and combined flags errors out.
 
 ### Examples
 
 ```bash
-# Default output (report.pdf in the current directory)
+# Single — default output (report.pdf)
 rl-pdf --rl-json report.rl.json --cve-csv report.cve.csv
 
-# Custom output path
-rl-pdf --rl-json report.rl.json --cve-csv report.cve.csv --output dashboard.pdf
+# Single — custom path, only specific sections
+rl-pdf --rl-json report.rl.json --cve-csv report.cve.csv \
+       --output dashboard.pdf --sections executive_summary,findings
 
-# Only executive summary and findings
-rl-pdf --rl-json report.rl.json --cve-csv report.cve.csv --sections executive_summary,findings
+# Combined project — pin a specific version
+rl-pdf --scope project --path .rl-secure/projects/concerto --version 13.1.1
+
+# Combined org — filter projects, custom org name
+rl-pdf --scope org --path .rl-secure/projects --org-name ATS \
+       --include-project Zzip,concerto
+
+# Combined org — exclude noisy stub packages
+rl-pdf --scope org --path .rl-secure/projects --org-name ATS \
+       --exclude-package x64,stub
 ```
+
+### Triage handling
+
+A CVE flagged as `TRIAGED` in `report.rl.json` (typically `vulnerable-code-absent` or another VEX justification) is recognised as analyst-dismissed:
+
+- Counted separately ("X active, Y triaged") in the executive summary and vuln finding prose.
+- Sorted to the bottom of capped views so actionable findings surface first.
+- **Excluded** from Quick Wins entirely. A component whose only fixable CVEs are all triaged drops out — no recommendation noise.
+- Verdict (single or combined) uses **active** counts only; triaged CVEs never push a package into "fail".
 
 ## Report Contents
 
-The generated PDF includes the following sections:
+### Single mode
 
 | Section | Content |
 |---------|---------|
 | **Cover Page** | Full-page cover with RL branding, title, package name, date |
 | **Table of Contents** | Auto-generated page references |
-| **Executive Summary** | Template-driven prose (adapts to pass/fail/warning) + 4 stat cards |
-| **Applications Reviewed** | Product/version/platform table |
+| **Executive Summary** | Template-driven prose (adapts to pass/fail/warning) + 4 stat cards. Calls out triaged CVEs separately when present. |
 | **Findings** | SAFE Assessment grid, per-category subsections (Licenses, Secrets, Vulnerabilities, Hardening, Tampering, Malware) with prose, evaluation tables, and remediation steps |
 | **Recommendations** | Conditional bullets with policy-specific remediation steps |
-| **Quick Wins** | High-impact component updates that fix multiple CVEs (conditional) |
+| **Quick Wins** | High-impact component updates that fix multiple CVEs (conditional; triaged CVEs excluded) |
 | **Conclusions** | Conditional summary prose |
 | **Appendix A** | Understanding SAFE Levels |
 | **Appendix B** | Assessment Methodology |
-| **Appendix C** | Vulnerability Details — top 50 CVEs with CVSS, severity, exploit/fixable/triaged flags |
+| **Appendix C** | Vulnerability Details — top 50 CVEs with CVSS, severity, exploit/fixable/triaged flags (triaged shown in muted color) |
 | **Appendix D** | Component Inventory — type distribution chart + top 25 components by risk |
 | **Appendix E** | Top 25 Dependencies |
 | **Appendix F** | License Analysis — family chart, assessment results, declared licenses |
+| **Back Cover** | ReversingLabs branding |
+
+### Combined mode
+
+| Section | Content |
+|---------|---------|
+| **Cover Page** | Title, scope name, package count, neutral *"X of Y passing"* pill |
+| **Table of Contents** | Auto-generated page references |
+| **Executive Summary** | Rollup prose ("X of Y passing", active vs triaged CVEs, quick-wins lead-in, unscanned packages note) + 4 stat cards (verdict / components / active vulns / quick-win CVEs) |
+| **Packages Reviewed** | One row per scanned package: project, package, version, scan date, verdict badge, active CVEs (+ triaged) |
+| **SAFE Assessment Rollup** | Per-category pass/warn/fail counts across all packages |
+| **Quick Wins: Cross-Package Remediation** | Component upgrades aggregated across packages, ranked by `impact_score = unique_cves × packages_affected`. The Affected Packages column shows where each upgrade would land. |
+| **Appendix A / B** | SAFE Levels / Methodology (reused from single mode) |
+| **Appendix C** | Vulnerability Details — deduped by CVE id, with Affected Packages column |
+| **Appendix D** | Component Inventory — deduped, with `Seen In` count column |
+| **Appendix F** | License Analysis — deduped, with `Seen In` count column |
+| **Appendix G** | Per-Package Detail — compact summary row per package |
+| **Appendix H** | Unscanned Packages — only emitted when discovery flagged any |
 | **Back Cover** | ReversingLabs branding |
 
 ## Development
