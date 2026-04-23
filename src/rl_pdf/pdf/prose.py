@@ -610,7 +610,7 @@ def _generate_recommendations(
             + (
                 f"Of the <b>{vs['total']}</b> vulnerabilities found, "
                 f"<b>{vs['fixable']}</b> have known fixes available. "
-                "these should be addressed immediately. "
+                "These should be addressed immediately. "
                 if vs.get("fixable", 0) > 0
                 else ""
             )

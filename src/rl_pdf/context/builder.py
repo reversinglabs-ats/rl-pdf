@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime
 from collections import Counter
 
-from ..constants import MAX_COMPONENTS, MAX_VULNS, partition_assessments
+from ..constants import MAX_COMPONENTS, MAX_VULNS, cvss_to_severity, partition_assessments
 from ..data.loaders import load_cve_csv, load_rl_json
 from ..data.merging import aggregate_cve_rows, merge_vulnerabilities
 from ..data.quick_wins import build_combined_quick_wins, build_quick_wins
@@ -43,7 +43,7 @@ def build_report_context(
     vuln_stats = _extract_vuln_stats(stats, all_vulns)
     top_vulns = _extract_top_vulns(all_vulns)
     quick_wins = build_quick_wins(all_vulns)
-    top_components, component_types = _extract_components(metadata)
+    top_components, component_types, all_components = _extract_components(metadata)
     top_dependencies = _extract_dependencies(metadata)
     licenses, license_families, license_assessment = _extract_licenses(metadata)
     quality = _extract_quality(stats)
@@ -75,6 +75,7 @@ def build_report_context(
         "quick_wins": quick_wins,
         "assessments": assessments,
         "top_components": top_components,
+        "all_components": all_components,
         "component_types": component_types,
         "top_dependencies": top_dependencies,
         "licenses": licenses,
@@ -130,11 +131,18 @@ def _build_safe_grid(per_package: list[dict]) -> dict[str, dict[str, int]]:
     return grid
 
 
-def _aggregate_top_vulns(per_package: list[dict]) -> list[dict]:
-    """Dedupe vulnerabilities across packages, recording where each was seen.
+def _dedupe_vulns_across_packages(per_package: list[dict]) -> list[dict]:
+    """Merge per-package ``all_vulns`` into a single list deduped by CVE id.
 
-    Active CVEs sort above triaged. Within each group, sort by CVSS desc.
-    Returns up to ``MAX_VULNS`` entries.
+    For each CVE:
+    - ``cvss_score`` is escalated to the maximum seen across packages, and
+      ``severity`` is re-derived from that escalated score.
+    - Boolean hazard/opportunity flags (``exploit``, ``exploit_malware``,
+      ``fixable``, ``patch_mandate``) are ORed across packages.
+    - ``triaged`` is True only when every package where the CVE appears
+      has triaged it.
+    - ``affected_packages`` lists every package label where the CVE was
+      seen (sorted, unique).
     """
     by_id: dict[str, dict] = {}
     for pkg in per_package:
@@ -144,8 +152,6 @@ def _aggregate_top_vulns(per_package: list[dict]) -> list[dict]:
             if existing is None:
                 copy = dict(v)
                 copy["affected_packages"] = [label]
-                # A CVE is triaged in the rollup only if it is triaged in
-                # *every* package where it appears. Track per-package status.
                 copy["_triaged_count"] = 1 if v.get("triaged") else 0
                 copy["_seen_count"] = 1
                 by_id[v["id"]] = copy
@@ -154,6 +160,10 @@ def _aggregate_top_vulns(per_package: list[dict]) -> list[dict]:
                     existing["affected_packages"].append(label)
                 if v["cvss_score"] > existing["cvss_score"]:
                     existing["cvss_score"] = v["cvss_score"]
+                    existing["severity"] = cvss_to_severity(v["cvss_score"])
+                for flag in ("exploit", "exploit_malware", "fixable", "patch_mandate"):
+                    if v.get(flag):
+                        existing[flag] = True
                 if v.get("triaged"):
                     existing["_triaged_count"] += 1
                 existing["_seen_count"] += 1
@@ -165,17 +175,35 @@ def _aggregate_top_vulns(per_package: list[dict]) -> list[dict]:
         del entry["_triaged_count"]
         del entry["_seen_count"]
         out.append(entry)
+    return out
 
-    out.sort(key=lambda v: (v["triaged"], -v["cvss_score"]))
+
+def _aggregate_top_vulns(deduped_vulns: list[dict]) -> list[dict]:
+    """Pick the top-N vulns from the deduped list.
+
+    Active CVEs sort above triaged. Within each group, sort by CVSS desc.
+    Returns up to ``MAX_VULNS`` entries.
+    """
+    out = sorted(deduped_vulns, key=lambda v: (v["triaged"], -v["cvss_score"]))
     return out[:MAX_VULNS]
 
 
 def _aggregate_top_components(per_package: list[dict]) -> list[dict]:
-    """Dedupe components across packages by (name, version), record seen_in count."""
+    """Dedupe components across packages by (name, version), record seen_in count.
+
+    Iterates the full per-package component inventory (``all_components``)
+    so that healthy, widely-used components are ranked correctly by true
+    cross-package prevalence rather than by which packages happened to
+    rank them in their worst-quality top 25.
+    """
     by_key: dict[tuple[str, str], dict] = {}
     for pkg in per_package:
-        for c in pkg["context"].get("top_components", []):
+        seen_in_pkg: set[tuple[str, str]] = set()
+        for c in pkg["context"].get("all_components", []):
             key = (c.get("name", ""), c.get("version", ""))
+            if key in seen_in_pkg:
+                continue
+            seen_in_pkg.add(key)
             existing = by_key.get(key)
             if existing is None:
                 copy = dict(c)
@@ -187,31 +215,48 @@ def _aggregate_top_components(per_package: list[dict]) -> list[dict]:
     return out[:MAX_COMPONENTS]
 
 
-def _aggregate_vuln_stats(per_package: list[dict]) -> dict:
-    """Sum vuln_stats across packages. Active counts come from per-package
-    active counts (which already exclude triaged)."""
-    fields = (
-        "critical",
-        "high",
-        "medium",
-        "low",
-        "total",
-        "exploit",
-        "malware",
-        "fixable",
-        "triaged",
-        "mandate",
-        "active",
-        "active_critical",
-        "active_high",
-        "active_medium",
-        "active_low",
-    )
-    out = dict.fromkeys(fields, 0)
-    for pkg in per_package:
-        vs = pkg["context"].get("vuln_stats", {})
-        for f in fields:
-            out[f] += vs.get(f, 0)
+def _aggregate_vuln_stats(deduped_vulns: list[dict]) -> dict:
+    """Count stats from the cross-package deduped CVE list.
+
+    A CVE that appears in N packages contributes 1 to each applicable
+    field in the rollup, matching the executive-summary prose that
+    claims combined-mode output deduplicates by CVE identifier.
+    """
+    out = {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "total": len(deduped_vulns),
+        "exploit": 0,
+        "malware": 0,
+        "fixable": 0,
+        "triaged": 0,
+        "mandate": 0,
+        "active": 0,
+        "active_critical": 0,
+        "active_high": 0,
+        "active_medium": 0,
+        "active_low": 0,
+    }
+    for v in deduped_vulns:
+        sev = v.get("severity", "info")
+        if sev in ("critical", "high", "medium", "low"):
+            out[sev] += 1
+        if v.get("exploit"):
+            out["exploit"] += 1
+        if v.get("exploit_malware"):
+            out["malware"] += 1
+        if v.get("fixable"):
+            out["fixable"] += 1
+        if v.get("patch_mandate"):
+            out["mandate"] += 1
+        if v.get("triaged"):
+            out["triaged"] += 1
+        else:
+            out["active"] += 1
+            if sev in ("critical", "high", "medium", "low"):
+                out[f"active_{sev}"] += 1
     return out
 
 
@@ -279,14 +324,19 @@ def build_combined_context(
     per_package_vulns = [(pkg["label"], pkg["context"].get("all_vulns", [])) for pkg in per_package]
     combined_quick_wins = build_combined_quick_wins(per_package_vulns)
 
+    # Dedupe CVEs across packages once; both top_vulns and vuln_stats
+    # consume the same list so the headline numbers match what Appendix C
+    # actually renders.
+    deduped_vulns = _dedupe_vulns_across_packages(per_package)
+
     rollup = {
         "package_count": package_count,
         "passing_count": passing_count,
         "verdict": _verdict(per_package),
         "stats": _aggregate_stats(per_package),
-        "vuln_stats": _aggregate_vuln_stats(per_package),
+        "vuln_stats": _aggregate_vuln_stats(deduped_vulns),
         "safe_grid": _build_safe_grid(per_package),
-        "top_vulns": _aggregate_top_vulns(per_package),
+        "top_vulns": _aggregate_top_vulns(deduped_vulns),
         "top_components": _aggregate_top_components(per_package),
         "top_licenses": _aggregate_top_licenses(per_package),
         "quick_wins": combined_quick_wins,

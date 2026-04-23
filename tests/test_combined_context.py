@@ -17,6 +17,7 @@ from rl_pdf.context.builder import (
     _aggregate_top_vulns,
     _aggregate_vuln_stats,
     _build_safe_grid,
+    _dedupe_vulns_across_packages,
     _verdict,
     build_combined_context,
 )
@@ -31,6 +32,7 @@ def _ctx(
     vulns=None,
     assessments=None,
     top_components=None,
+    all_components=None,
     licenses=None,
 ):
     """Build a minimal single-report context dict for rollup tests."""
@@ -68,6 +70,9 @@ def _ctx(
         "all_vulns": vulns,
         "assessments": assessments or [],
         "top_components": top_components or [],
+        "all_components": (
+            all_components if all_components is not None else (top_components or [])
+        ),
         "licenses": licenses or [],
     }
 
@@ -148,7 +153,7 @@ class TestAggregateTopVulns:
             _pkg("a/p@1", _ctx(vulns=[v])),
             _pkg("b/p@1", _ctx(vulns=[v])),
         ]
-        result = _aggregate_top_vulns(per)
+        result = _aggregate_top_vulns(_dedupe_vulns_across_packages(per))
         assert len(result) == 1
         assert result[0]["affected_packages"] == ["a/p@1", "b/p@1"]
 
@@ -172,7 +177,7 @@ class TestAggregateTopVulns:
             "product_ver": "1",
         }
         per = [_pkg("a/p@1", _ctx(vulns=[active, triaged]))]
-        result = _aggregate_top_vulns(per)
+        result = _aggregate_top_vulns(_dedupe_vulns_across_packages(per))
         assert result[0]["id"] == "CVE-A"
         assert result[1]["id"] == "CVE-T"
 
@@ -192,9 +197,31 @@ class TestAggregateTopVulns:
             _pkg("a/p@1", _ctx(vulns=[v_triaged])),
             _pkg("b/p@1", _ctx(vulns=[v_active])),
         ]
-        result = _aggregate_top_vulns(per)
+        result = _aggregate_top_vulns(_dedupe_vulns_across_packages(per))
         assert len(result) == 1
         assert result[0]["triaged"] is False
+
+    def test_severity_refreshed_when_cvss_escalates(self):
+        # Same CVE seen in two packages with different CVSS scores:
+        # the rollup entry must carry the severity derived from the max
+        # score, not the severity of the first-seen package.
+        v_low = {
+            "id": "CVE-1",
+            "cvss_score": 7.0,
+            "severity": "high",
+            "triaged": False,
+            "summary": "",
+            "product_name": "p",
+            "product_ver": "1",
+        }
+        v_hi = {**v_low, "cvss_score": 9.5, "severity": "critical"}
+        per = [
+            _pkg("a/p@1", _ctx(vulns=[v_low])),  # seen first: severity=high
+            _pkg("b/p@1", _ctx(vulns=[v_hi])),  # escalates to 9.5
+        ]
+        result = _aggregate_top_vulns(_dedupe_vulns_across_packages(per))
+        assert result[0]["cvss_score"] == 9.5
+        assert result[0]["severity"] == "critical"
 
 
 class TestAggregateTopComponents:
@@ -220,27 +247,91 @@ class TestAggregateTopComponents:
         # Most-seen first
         assert result[0]["seen_in"] == 2
 
+    def test_ranks_from_full_inventory_not_worst_quality_subset(self):
+        # A widely-used clean component must outrank a quality-flagged one
+        # that appears in fewer packages. Prior behavior iterated only the
+        # per-package worst-quality top_components and missed clean libs.
+        healthy = {"name": "openssl", "version": "3.0"}
+        flagged = {"name": "leftpad", "version": "1.0"}
+        per = [
+            _pkg(
+                "a/p@1",
+                _ctx(top_components=[flagged], all_components=[flagged, healthy]),
+            ),
+            _pkg("b/p@1", _ctx(top_components=[], all_components=[healthy])),
+            _pkg("c/p@1", _ctx(top_components=[], all_components=[healthy])),
+        ]
+        result = _aggregate_top_components(per)
+        assert result[0]["name"] == "openssl"
+        assert result[0]["seen_in"] == 3
+        leftpad_row = next(c for c in result if c["name"] == "leftpad")
+        assert leftpad_row["seen_in"] == 1
+
+    def test_duplicate_entries_within_single_package_count_once(self):
+        # If a single package's all_components lists (name, ver) twice,
+        # the seen_in count should still only increment by 1 for that pkg.
+        dup = {"name": "dup", "version": "1"}
+        per = [
+            _pkg("a/p@1", _ctx(all_components=[dup, dup])),
+            _pkg("b/p@1", _ctx(all_components=[dup])),
+        ]
+        result = _aggregate_top_components(per)
+        assert len(result) == 1
+        assert result[0]["seen_in"] == 2
+
 
 class TestAggregateVulnStats:
-    def test_sums_across_packages(self):
+    def test_counts_deduped_across_packages(self):
+        # Two packages share CVE-1 (critical, active): the rollup must
+        # count it once, not twice, even though both packages report it.
+        v1 = {
+            "id": "CVE-1",
+            "cvss_score": 9.5,
+            "severity": "critical",
+            "triaged": False,
+            "summary": "",
+            "product_name": "p",
+            "product_ver": "1",
+        }
+        v2 = {
+            "id": "CVE-2",
+            "cvss_score": 7.0,
+            "severity": "high",
+            "triaged": False,
+            "summary": "",
+            "product_name": "q",
+            "product_ver": "1",
+        }
         per = [
-            _pkg("a/p@1", _ctx(vulns=[{"severity": "critical", "triaged": False}])),
-            _pkg(
-                "b/p@1",
-                _ctx(
-                    vulns=[
-                        {"severity": "critical", "triaged": True},
-                        {"severity": "high", "triaged": False},
-                    ]
-                ),
-            ),
+            _pkg("a/p@1", _ctx(vulns=[v1, v2])),
+            _pkg("b/p@1", _ctx(vulns=[v1])),
         ]
-        out = _aggregate_vuln_stats(per)
-        assert out["total"] == 3
-        assert out["triaged"] == 1
+        out = _aggregate_vuln_stats(_dedupe_vulns_across_packages(per))
+        assert out["total"] == 2  # CVE-1 + CVE-2, not 3
+        assert out["critical"] == 1
+        assert out["high"] == 1
+        assert out["triaged"] == 0
         assert out["active"] == 2
         assert out["active_critical"] == 1
         assert out["active_high"] == 1
+
+    def test_triaged_rollup_requires_all_packages(self):
+        # CVE triaged in one package, active in another → active in rollup.
+        v_active = {
+            "id": "CVE-1",
+            "cvss_score": 9.0,
+            "severity": "critical",
+            "triaged": False,
+        }
+        v_triaged = {**v_active, "triaged": True}
+        per = [
+            _pkg("a/p@1", _ctx(vulns=[v_triaged])),
+            _pkg("b/p@1", _ctx(vulns=[v_active])),
+        ]
+        out = _aggregate_vuln_stats(_dedupe_vulns_across_packages(per))
+        assert out["total"] == 1
+        assert out["triaged"] == 0
+        assert out["active"] == 1
 
 
 class TestBuildCombinedContextEndToEnd:

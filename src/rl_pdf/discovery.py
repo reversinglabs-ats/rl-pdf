@@ -54,10 +54,14 @@ class DiscoveryResult:
 
 
 def _pick_latest_version(package_dir: Path) -> Path | None:
-    """Return the version dir with the most recent ``report.rl.json`` mtime.
+    """Return the version dir with the most recent complete scan.
 
-    Tie-breaker (rare): when two versions share an mtime within 1 second,
-    the lexicographically greater version-directory name wins so that the
+    Only version dirs containing **both** ``report.rl.json`` and
+    ``report.cve.csv`` are considered, so a partial/interrupted scan on
+    the newest version does not mask a valid older one.
+
+    Tie-breaker (rare): when two versions share an identical mtime, the
+    lexicographically greater version-directory name wins so that the
     pick is deterministic across runs.
     """
     versions_dir = package_dir / "versions"
@@ -68,7 +72,8 @@ def _pick_latest_version(package_dir: Path) -> Path | None:
         if not v.is_dir():
             continue
         rl_json = v / "reports" / "report.rl.json"
-        if rl_json.is_file():
+        cve_csv = v / "reports" / "report.cve.csv"
+        if rl_json.is_file() and cve_csv.is_file():
             candidates.append((v, rl_json.stat().st_mtime))
     if not candidates:
         return None
@@ -160,9 +165,11 @@ def discover_project(
             result.unscanned.append((project_name, pkg_dir.name))
 
     if not result.scanned:
+        pin_note = f"Version pin: {version}\n" if version else ""
         raise DiscoveryError(
             f"No scanned packages found under project: {path}\n"
-            f"Expected: {path}/packages/<package>/versions/<version>/"
+            + pin_note
+            + f"Expected: {path}/packages/<package>/versions/<version>/"
             "reports/report.rl.json\n"
             f"Saw {len(result.unscanned)} package directory(ies) "
             "without usable reports."
@@ -194,6 +201,7 @@ def discover_org(
     result = DiscoveryResult(scope="org", root_path=path, org_name=org_name)
 
     project_dirs_seen = 0
+    project_dirs_after_filter = 0
     for proj_dir in sorted(path.iterdir()):
         if not proj_dir.is_dir():
             continue
@@ -202,6 +210,7 @@ def discover_org(
         project_dirs_seen += 1
         if not _name_passes(proj_dir.name, include_projects, exclude_projects):
             continue
+        project_dirs_after_filter += 1
         for pkg_dir in sorted((proj_dir / "packages").iterdir()):
             if not pkg_dir.is_dir():
                 continue
@@ -218,8 +227,9 @@ def discover_org(
             f"No projects with scanned packages found under: {path}\n"
             f"Expected: {path}/<project>/packages/<package>/versions/"
             "<version>/reports/report.rl.json\n"
-            f"Saw {project_dirs_seen} project directory(ies) "
-            "but none had usable reports after filtering."
+            f"Saw {project_dirs_seen} project directory(ies); "
+            f"{project_dirs_after_filter} passed filters; "
+            "0 had usable reports."
         )
 
     return result

@@ -66,7 +66,7 @@ Examples:
     )
     parser.add_argument(
         "--org-name",
-        default="Organization",
+        default=None,
         help="Display name for the org in --scope org reports (default: Organization)",
     )
 
@@ -152,7 +152,7 @@ def _validate_scope_flags(mode: str, args: argparse.Namespace) -> None:
             bad.append("--include-package/--exclude-package")
         if args.version_pin:
             bad.append("--version")
-        if args.org_name and args.org_name != "Organization":
+        if args.org_name is not None:
             bad.append("--org-name")
         if bad:
             sys.exit(f"Error: {', '.join(bad)} not valid in single mode.")
@@ -165,7 +165,7 @@ def _validate_scope_flags(mode: str, args: argparse.Namespace) -> None:
     else:  # project
         if args.include_project or args.exclude_project:
             sys.exit("Error: --include-project/--exclude-project are only valid in --scope org.")
-        if args.org_name and args.org_name != "Organization":
+        if args.org_name is not None:
             # Harmless but confusing; warn instead of error.
             print(
                 "Warning: --org-name is ignored in --scope project.",
@@ -270,7 +270,7 @@ def _run_combined(args: argparse.Namespace) -> None:
             print(f"Discovering scans in org store: {path}")
             discovery = discover_org(
                 path,
-                org_name=args.org_name,
+                org_name=args.org_name or "Organization",
                 include_projects=include_project,
                 exclude_projects=exclude_project,
                 include_packages=include_package,

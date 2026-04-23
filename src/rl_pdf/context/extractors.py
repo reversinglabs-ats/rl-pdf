@@ -160,8 +160,14 @@ def _extract_top_vulns(all_vulns: list[dict]) -> list[dict]:
     return all_vulns[:MAX_VULNS]
 
 
-def _extract_components(metadata: dict) -> tuple[list[dict], list[dict]]:
-    """Extract components sorted by quality risk, return (top_25, type_breakdown)."""
+def _extract_components(metadata: dict) -> tuple[list[dict], list[dict], list[dict]]:
+    """Extract components sorted by quality risk.
+
+    Returns ``(top_components, component_types, all_components)`` where
+    ``top_components`` is capped at ``MAX_COMPONENTS`` for single-mode
+    display, and ``all_components`` is the full sorted inventory used by
+    the combined rollup for true cross-package prevalence ranking.
+    """
     components_raw = metadata.get("components", {})
     components_list = []
     type_counter: Counter = Counter()
@@ -193,7 +199,7 @@ def _extract_components(metadata: dict) -> tuple[list[dict], list[dict]]:
         {"type": t, "count": c, "pct": round(c / total_comps * 100, 1) if total_comps else 0}
         for t, c in type_counter.most_common(MAX_COMPONENT_TYPES)
     ]
-    return top_components, component_types
+    return top_components, component_types, components_list
 
 
 def _extract_dependencies(metadata: dict) -> list[dict]:
