@@ -43,6 +43,7 @@ def _make_vuln(
     exploit=False,
     exploit_malware=False,
     patch_mandate=False,
+    triaged=False,
 ):
     return {
         "id": cve_id,
@@ -54,6 +55,7 @@ def _make_vuln(
         "exploit": exploit,
         "exploit_malware": exploit_malware,
         "patch_mandate": patch_mandate,
+        "triaged": triaged,
     }
 
 
@@ -122,6 +124,33 @@ class TestBuildQuickWins:
         ]
         result = build_quick_wins(vulns)
         assert len(result) == 15
+
+    def test_triaged_vuln_excluded(self):
+        # A single triaged CVE on a component should not appear in Quick Wins.
+        vulns = [_make_vuln(cvss_score=9.5, triaged=True)]
+        assert build_quick_wins(vulns) == []
+
+    def test_component_with_only_triaged_cves_dropped(self):
+        # If every fixable CVE for a component is triaged, the component
+        # disappears from Quick Wins entirely.
+        vulns = [
+            _make_vuln(cve_id="CVE-1", cvss_score=9.0, triaged=True),
+            _make_vuln(cve_id="CVE-2", cvss_score=8.0, triaged=True),
+            _make_vuln(cve_id="CVE-3", cvss_score=7.0, triaged=True),
+        ]
+        assert build_quick_wins(vulns) == []
+
+    def test_mixed_triage_keeps_active_only(self):
+        # Active CVEs on the same component still drive a Quick Win entry,
+        # but the impact count excludes triaged CVEs.
+        vulns = [
+            _make_vuln(cve_id="CVE-ACTIVE", cvss_score=9.0, triaged=False),
+            _make_vuln(cve_id="CVE-TRIAGED", cvss_score=9.5, triaged=True),
+        ]
+        result = build_quick_wins(vulns)
+        assert len(result) == 1
+        assert result[0]["cve_count"] == 1
+        assert result[0]["cve_ids"] == ["CVE-ACTIVE"]
 
     def test_recommended_version_set(self):
         vulns = [
